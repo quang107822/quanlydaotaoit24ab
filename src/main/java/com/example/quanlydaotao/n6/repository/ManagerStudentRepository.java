@@ -14,7 +14,6 @@ public interface ManagerStudentRepository extends JpaRepository<ManagerStudent, 
 
     Optional<ManagerStudent> findByIdAndDeletedAtIsNull(UUID id);
 
-    List<ManagerStudent> findByStudentIdAndRoleTypeAndIsPrimaryTrueAndDeletedAtIsNull(
-            UUID studentId,
-            Integer roleType);
+    List<ManagerStudent> findByStudentIdAndDeletedAtIsNull(UUID studentId);
+
 }

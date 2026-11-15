@@ -64,13 +64,22 @@ public class EquivalentCourseService {
         if (request.originalCourseId().equals(request.equivalentCourseId())) {
             throw badRequest("Môn gốc và môn thay thế phải khác nhau.");
         }
-        findCourse(request.originalCourseId());
-        findCourse(request.equivalentCourseId());
+        UUID firstCourseId = request.originalCourseId().compareTo(request.equivalentCourseId()) < 0
+                ? request.originalCourseId()
+                : request.equivalentCourseId();
+        UUID secondCourseId = firstCourseId.equals(request.originalCourseId())
+                ? request.equivalentCourseId()
+                : request.originalCourseId();
+        lockCourse(firstCourseId);
+        lockCourse(secondCourseId);
         boolean duplicate = excludeId == null
-                ? repository.existsByOriginalCourseIdAndEquivalentCourseIdAndIsActiveTrueAndDeletedAtIsNull(
-                        request.originalCourseId(), request.equivalentCourseId())
-                : repository.existsByOriginalCourseIdAndEquivalentCourseIdAndIsActiveTrueAndDeletedAtIsNullAndIdNot(
-                        request.originalCourseId(), request.equivalentCourseId(), excludeId);
+                ? repository.existsActiveRelationship(
+                        request.originalCourseId(), request.equivalentCourseId(), request.equivalenceType())
+                : repository.existsActiveRelationshipExcluding(
+                        request.originalCourseId(),
+                        request.equivalentCourseId(),
+                        excludeId,
+                        request.equivalenceType());
         if (duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Quy tắc tương đương này đã tồn tại.");
         }
@@ -110,6 +119,11 @@ public class EquivalentCourseService {
 
     private CourseLookup findCourse(UUID id) {
         return courseRepository.findActiveById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy môn học."));
+    }
+
+    private void lockCourse(UUID id) {
+        courseRepository.findActiveByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy môn học."));
     }
 

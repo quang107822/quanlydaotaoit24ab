@@ -1,7 +1,10 @@
 package com.example.quanlydaotao.n6.service;
 
 import java.math.RoundingMode;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.EcourseSectionRequest;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.EcourseSectionResponse;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.PageResult;
+import com.example.quanlydaotao.n6.dto.RegistrationDtos.SectionScheduleResponse;
 import com.example.quanlydaotao.n6.entity.CourseLookup;
 import com.example.quanlydaotao.n6.entity.CourseRegistration;
 import com.example.quanlydaotao.n6.entity.EcourseSection;
@@ -21,6 +25,8 @@ import com.example.quanlydaotao.n6.repository.CourseLookupRepository;
 import com.example.quanlydaotao.n6.repository.CourseRegistrationRepository;
 import com.example.quanlydaotao.n6.repository.EcourseSectionRepository;
 import com.example.quanlydaotao.n6.repository.SemesterLookupRepository;
+import com.example.quanlydaotao.n6.repository.SectionScheduleRepository;
+import com.example.quanlydaotao.n6.repository.SectionScheduleSummary;
 
 @Service
 public class EcourseSectionService {
@@ -29,16 +35,19 @@ public class EcourseSectionService {
     private final CourseLookupRepository courseRepository;
     private final SemesterLookupRepository semesterRepository;
     private final CourseRegistrationRepository registrationRepository;
+    private final SectionScheduleRepository scheduleRepository;
 
     public EcourseSectionService(
             EcourseSectionRepository sectionRepository,
             CourseLookupRepository courseRepository,
             SemesterLookupRepository semesterRepository,
-            CourseRegistrationRepository registrationRepository) {
+            CourseRegistrationRepository registrationRepository,
+            SectionScheduleRepository scheduleRepository) {
         this.sectionRepository = sectionRepository;
         this.courseRepository = courseRepository;
         this.semesterRepository = semesterRepository;
         this.registrationRepository = registrationRepository;
+        this.scheduleRepository = scheduleRepository;
     }
 
     @Transactional(readOnly = true)
@@ -56,8 +65,9 @@ public class EcourseSectionService {
                 courseId,
                 normalize(keyword),
                 PageRequest.of(page, size, Sort.by("code").ascending()));
+        Map<UUID, List<SectionScheduleResponse>> schedules = schedulesBySection(result.getContent());
         return new PageResult<>(result.getTotalElements(), page, size, result.getContent().stream()
-                .map(this::toResponse)
+                .map(section -> toResponse(section, schedules.getOrDefault(section.getId(), List.of())))
                 .toList());
     }
 
@@ -160,6 +170,13 @@ public class EcourseSectionService {
     }
 
     private EcourseSectionResponse toResponse(EcourseSection section) {
+        Map<UUID, List<SectionScheduleResponse>> schedules = schedulesBySection(List.of(section));
+        return toResponse(section, schedules.getOrDefault(section.getId(), List.of()));
+    }
+
+    private EcourseSectionResponse toResponse(
+            EcourseSection section,
+            List<SectionScheduleResponse> schedules) {
         String semesterName = semesterRepository.findById(section.getSemesterId())
                 .map(semester -> semester.getName())
                 .orElse(null);
@@ -175,7 +192,33 @@ public class EcourseSectionService {
                 section.getMaxCapacity(),
                 section.getCurrentEnrolled(),
                 section.getStatus(),
-                section.getRowVersion());
+                section.getRowVersion(),
+                schedules);
+    }
+
+    private Map<UUID, List<SectionScheduleResponse>> schedulesBySection(List<EcourseSection> sections) {
+        if (sections.isEmpty()) {
+            return Map.of();
+        }
+        List<UUID> sectionIds = sections.stream().map(EcourseSection::getId).toList();
+        return scheduleRepository.findSummariesByCourseSectionIdIn(sectionIds).stream()
+                .collect(Collectors.groupingBy(
+                        schedule -> UUID.fromString(schedule.getCourseSectionId()),
+                        Collectors.mapping(this::toScheduleResponse, Collectors.toList())));
+    }
+
+    private SectionScheduleResponse toScheduleResponse(SectionScheduleSummary schedule) {
+        return new SectionScheduleResponse(
+                schedule.getDayOfWeek(),
+                schedule.getStartPeriod(),
+                schedule.getEndPeriod(),
+                schedule.getFirstDate(),
+                schedule.getLastDate(),
+                schedule.getLecturerCode(),
+                schedule.getLecturerName(),
+                schedule.getRoomCode(),
+                schedule.getRoomName(),
+                schedule.getSessionCount());
     }
 
     private static void validatePage(int page, int size) {

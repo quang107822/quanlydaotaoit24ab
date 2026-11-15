@@ -1,6 +1,7 @@
 package com.example.quanlydaotao.n6.service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -21,6 +22,8 @@ import com.example.quanlydaotao.n6.repository.SemesterLookupRepository;
 
 @Service
 public class RegistrationPeriodService {
+
+    private static final ZoneId BUSINESS_TIME_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final RegistrationPeriodRepository periodRepository;
     private final SemesterLookupRepository semesterRepository;
@@ -160,7 +163,18 @@ public class RegistrationPeriodService {
                 period.getMaxCredits(),
                 period.getAllowRetake(),
                 period.getIsOpen(),
-                period.getIsActive());
+                period.getIsActive(),
+                status(period, LocalDateTime.now(BUSINESS_TIME_ZONE)));
+    }
+
+    private static String status(RegistrationPeriod period, LocalDateTime now) {
+        if (now.isBefore(period.getStartTime())) {
+            return "NOT_STARTED";
+        }
+        if (!Boolean.TRUE.equals(period.getIsOpen()) || !now.isBefore(period.getEndTime())) {
+            return "CLOSED";
+        }
+        return "OPEN";
     }
 
     private static void validatePage(int page, int size) {

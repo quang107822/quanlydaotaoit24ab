@@ -1,6 +1,7 @@
 package com.example.quanlydaotao.n6.entity;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -32,6 +33,12 @@ public class ManagerStudent {
 
     @Column(name = "is_primary", nullable = false)
     private Boolean isPrimary = false;
+
+    @Column(name = "valid_from", nullable = false)
+    private LocalDate validFrom;
+
+    @Column(name = "valid_until")
+    private LocalDate validUntil;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

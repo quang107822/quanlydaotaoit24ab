@@ -1,6 +1,7 @@
 package com.example.quanlydaotao.n6.service;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,22 +44,44 @@ public class ManagerStudentService {
 
     @Transactional
     public ManagerStudentResponse assign(ManagerStudentRequest request) {
-        StudentLookup student = findStudent(request.studentId());
+        StudentLookup student = studentRepository.findByIdForUpdate(request.studentId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sinh viên."));
         EmployeeLookup manager = findManager(request.managerId());
-        if (Boolean.TRUE.equals(request.isPrimary()) && request.roleType() == 1) {
-            managerRepository.findByStudentIdAndRoleTypeAndIsPrimaryTrueAndDeletedAtIsNull(
-                            student.getId(), 1)
-                    .forEach(existing -> {
-                        existing.setIsPrimary(false);
-                        managerRepository.save(existing);
-                    });
+        if (request.validFrom() == null
+                || (request.validUntil() != null && request.validUntil().isBefore(request.validFrom()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Thời gian kết thúc phải bằng hoặc sau thời gian bắt đầu.");
+        }
+        boolean primary = Boolean.TRUE.equals(request.isPrimary());
+        if (primary && request.roleType() != 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ cố vấn học tập mới được đặt làm cố vấn chính.");
+        }
+
+        for (ManagerStudent existing : managerRepository.findByStudentIdAndDeletedAtIsNull(student.getId())) {
+            if (!overlaps(request.validFrom(), request.validUntil(), existing.getValidFrom(), existing.getValidUntil())) {
+                continue;
+            }
+            if (existing.getManagerId().equals(manager.getId())
+                    && existing.getRoleType().equals(request.roleType())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Phân công cùng sinh viên, cán bộ và vai trò đã tồn tại trong khoảng thời gian này.");
+            }
+            if (primary && existing.getRoleType() == 1 && Boolean.TRUE.equals(existing.getIsPrimary())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Sinh viên đã có cố vấn chính trong khoảng thời gian này.");
+            }
         }
 
         ManagerStudent assignment = new ManagerStudent();
         assignment.setStudentId(student.getId());
         assignment.setManagerId(manager.getId());
         assignment.setRoleType(request.roleType());
-        assignment.setIsPrimary(request.isPrimary() != null && request.isPrimary());
+        assignment.setIsPrimary(primary);
+        assignment.setValidFrom(request.validFrom());
+        assignment.setValidUntil(request.validUntil());
         return toResponse(managerRepository.save(assignment));
     }
 
@@ -82,7 +105,9 @@ public class ManagerStudentService {
                 manager.getCode(),
                 manager.getFullName(),
                 assignment.getRoleType(),
-                assignment.getIsPrimary());
+                assignment.getIsPrimary(),
+                assignment.getValidFrom(),
+                assignment.getValidUntil());
     }
 
     private StudentLookup findStudent(UUID id) {
@@ -93,5 +118,15 @@ public class ManagerStudentService {
     private EmployeeLookup findManager(UUID id) {
         return employeeRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy cán bộ."));
+    }
+
+    private static boolean overlaps(
+            LocalDate firstStart,
+            LocalDate firstEnd,
+            LocalDate secondStart,
+            LocalDate secondEnd) {
+        LocalDate normalizedSecondStart = secondStart == null ? LocalDate.MIN : secondStart;
+        return (firstEnd == null || !firstEnd.isBefore(normalizedSecondStart))
+                && (secondEnd == null || !secondEnd.isBefore(firstStart));
     }
 }

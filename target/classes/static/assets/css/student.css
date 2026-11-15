@@ -50,6 +50,28 @@ body {
   color: #111827;
 }
 
+.schedule-list {
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.schedule-item {
+  display: grid;
+  gap: 2px;
+  color: #344054;
+}
+
+.schedule-item strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.schedule-item small {
+  color: #667085;
+  line-height: 1.35;
+}
+
 .table-actions .btn-info,
 .table-actions .btn-warning,
 .table-actions .btn-danger {
@@ -297,6 +319,15 @@ body {
 
 .status-locked > span {
   background: #d99b15;
+}
+
+.status-upcoming {
+  color: #355a8a;
+  background: #edf4ff;
+}
+
+.status-upcoming > span {
+  background: #5b8fd1;
 }
 
 .table-actions {

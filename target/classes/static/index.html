@@ -91,7 +91,7 @@
                                 <button class="btn btn-outline-success text-nowrap" type="button" id="exportButton"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Xuất danh sách</button>
                             </div>
                         </div>
-                        <div class="table-responsive"><table class="table table-hover align-middle mb-0 section-table"><thead><tr><th>STT</th><th>Mã lớp HP</th><th>Tên môn học</th><th class="text-center">Tín chỉ</th><th style="min-width:190px">Tỷ lệ ghi danh</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead><tbody id="courseTableBody"><tr><td colspan="7" class="text-center text-muted py-4">Đang tải dữ liệu từ API...</td></tr></tbody></table></div>
+                        <div class="table-responsive"><table class="table table-hover align-middle mb-0 section-table"><thead><tr><th>STT</th><th>Mã lớp HP</th><th>Tên môn học</th><th class="text-center">Tín chỉ</th><th style="min-width:250px">Lịch học · giảng viên · phòng</th><th style="min-width:190px">Tỷ lệ ghi danh</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead><tbody id="courseTableBody"><tr><td colspan="8" class="text-center text-muted py-4">Đang tải dữ liệu từ API...</td></tr></tbody></table></div>
                         <div class="table-footer"><small id="paginationSummary"></small><div class="btn-group btn-group-sm" role="group" aria-label="Phân trang"><button id="previousPage" type="button" class="btn btn-outline-secondary"><i class="bi bi-chevron-left me-1"></i>Trước</button><button id="nextPage" type="button" class="btn btn-outline-secondary">Sau<i class="bi bi-chevron-right ms-1"></i></button></div></div>
                     </div>
                 </section>
@@ -108,7 +108,7 @@
                 </section>
 
                 <section id="screen-equivalents" class="module-screen" hidden>
-                    <div class="screen-heading"><div><div class="breadcrumb-line">Đào tạo <i class="bi bi-chevron-right"></i> Môn tương đương</div><h1>Quy tắc môn học tương đương</h1><p>Tra cứu môn cũ và môn thay thế áp dụng cho sinh viên học lại.</p></div><button class="btn btn-primary" data-demo-action="equivalent-create"><i class="bi bi-plus-lg me-1"></i>Thêm quy tắc</button></div>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Đào tạo <i class="bi bi-chevron-right"></i> Môn tương đương</div><h1>Quy tắc môn học tương đương</h1><p>Quản lý quan hệ tương đương hai chiều và thay thế một chiều giữa các môn.</p></div><button class="btn btn-primary" data-demo-action="equivalent-create"><i class="bi bi-plus-lg me-1"></i>Thêm quy tắc</button></div>
                     <div class="callout-note mb-3"><i class="bi bi-info-circle"></i><span>Quy tắc tương đương được dùng khi chương trình đào tạo thay đổi mã hoặc nội dung môn học.</span></div>
                     <div class="card workflow-card"><div class="card-header list-toolbar"><div><h3 class="card-title">Danh sách quy tắc</h3><small class="text-body-secondary">Quan hệ môn học được lưu trong hệ thống</small></div><select class="form-select form-select-sm" disabled><option>Tất cả loại tương đương</option></select></div><div class="table-responsive"><table class="table module-table mb-0"><thead><tr><th>Môn học cũ</th><th></th><th>Môn học thay thế</th><th>Loại quy tắc</th><th>Hiệu lực</th><th></th></tr></thead><tbody><tr><td colspan="6" class="text-center text-body-secondary py-4">Đang tải dữ liệu từ API...</td></tr></tbody></table></div></div>
                 </section>
@@ -122,7 +122,7 @@
                 <section id="screen-advisors" class="module-screen" hidden>
                     <div class="screen-heading"><div><div class="breadcrumb-line">Đào tạo <i class="bi bi-chevron-right"></i> Phân công</div><h1>Cố vấn &amp; cán bộ phụ trách</h1><p>Quản lý cố vấn học tập và cán bộ hỗ trợ theo sinh viên.</p></div><button class="btn btn-primary" data-demo-action="advisor-assign"><i class="bi bi-person-plus me-1"></i>Phân công</button></div>
                     <div class="callout-note mb-3"><i class="bi bi-shield-check"></i><span>Mỗi sinh viên có tối đa một cố vấn chính; cán bộ hỗ trợ có thể được phân công theo nhu cầu.</span></div>
-                    <div class="card workflow-card"><div class="card-header list-toolbar"><div><h3 class="card-title">Danh sách phân công</h3><small class="text-body-secondary">Dữ liệu phân công lấy từ API</small></div><div class="input-group input-group-sm list-search"><span class="input-group-text"><i class="bi bi-search"></i></span><input class="form-control" placeholder="Tìm sinh viên hoặc cố vấn..." /></div></div><div class="table-responsive"><table class="table module-table mb-0"><thead><tr><th>Sinh viên</th><th>Người phụ trách</th><th>Vai trò</th><th>Cố vấn chính</th><th></th></tr></thead><tbody><tr><td colspan="5" class="text-center text-body-secondary py-4">Đang tải dữ liệu từ API...</td></tr></tbody></table></div></div>
+                    <div class="card workflow-card"><div class="card-header list-toolbar"><div><h3 class="card-title">Danh sách phân công</h3><small class="text-body-secondary">Dữ liệu phân công lấy từ API</small></div><div class="input-group input-group-sm list-search"><span class="input-group-text"><i class="bi bi-search"></i></span><input class="form-control" placeholder="Tìm sinh viên hoặc cố vấn..." /></div></div><div class="table-responsive"><table class="table module-table mb-0"><thead><tr><th>Sinh viên</th><th>Người phụ trách</th><th>Vai trò</th><th>Cố vấn chính</th><th>Thời hạn</th><th></th></tr></thead><tbody><tr><td colspan="6" class="text-center text-body-secondary py-4">Đang tải dữ liệu từ API...</td></tr></tbody></table></div></div>
                 </section>
 
                 <section id="screen-reports" class="module-screen" hidden>
@@ -150,7 +150,7 @@
             <div class="col-md-6"><label class="form-label" for="periodMinCredits">Tín chỉ tối thiểu</label><input class="form-control" id="periodMinCredits" type="number" min="0" max="255" value="12" required /></div>
             <div class="col-md-6"><label class="form-label" for="periodMaxCredits">Tín chỉ tối đa</label><input class="form-control" id="periodMaxCredits" type="number" min="1" max="255" value="25" required /></div>
             <div class="col-md-6 form-check ms-2"><input class="form-check-input" id="periodAllowRetake" type="checkbox" checked /><label class="form-check-label" for="periodAllowRetake">Cho phép học lại / cải thiện</label></div>
-            <div class="col-md-5 form-check"><input class="form-check-input" id="periodIsOpen" type="checkbox" checked /><label class="form-check-label" for="periodIsOpen">Mở cổng đăng ký ngay</label></div>
+            <div class="col-md-5 form-check"><input class="form-check-input" id="periodIsOpen" type="checkbox" checked /><label class="form-check-label" for="periodIsOpen">Cho phép đăng ký trong khung thời gian đã đặt</label></div>
         </div></div>
         <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button><button type="submit" class="btn btn-primary">Lưu đợt đăng ký</button></div>
     </form></div></div>
@@ -162,7 +162,7 @@
         <div class="modal-body"><input type="hidden" id="equivalentId" /><div class="row g-3">
             <div class="col-md-6"><label class="form-label" for="originalCourseId">Môn học gốc</label><select class="form-select" id="originalCourseId" required><option value="">Chọn môn gốc</option></select></div>
             <div class="col-md-6"><label class="form-label" for="equivalentCourseId">Môn thay thế</label><select class="form-select" id="equivalentCourseId" required><option value="">Chọn môn thay thế</option></select></div>
-            <div class="col-md-6"><label class="form-label" for="equivalenceType">Loại tương đương</label><select class="form-select" id="equivalenceType" required><option value="1">Tương đương 1–1</option><option value="2">Thay thế hoàn toàn</option></select></div>
+            <div class="col-md-6"><label class="form-label" for="equivalenceType">Loại quan hệ</label><select class="form-select" id="equivalenceType" required><option value="1">Tương đương hai chiều</option><option value="2">Thay thế một chiều</option></select></div>
             <div class="col-md-6"><label class="form-label" for="equivalenceEffectDate">Ngày hiệu lực</label><input class="form-control" id="equivalenceEffectDate" type="date" /></div>
             <div class="col-12"><label class="form-label" for="equivalenceNote">Ghi chú</label><textarea class="form-control" id="equivalenceNote" maxlength="500" rows="2"></textarea></div>
         </div></div>
@@ -193,6 +193,10 @@
             <select class="form-select" id="managerEmployeeId" required><option value="">Chọn giảng viên</option></select>
             <label class="form-label mt-3" for="managerRoleType">Vai trò</label>
             <select class="form-select" id="managerRoleType"><option value="1">Cố vấn học tập</option><option value="2">Cán bộ hỗ trợ</option></select>
+            <div class="row g-3 mt-1">
+                <div class="col-md-6"><label class="form-label" for="managerValidFrom">Có hiệu lực từ</label><input class="form-control" id="managerValidFrom" type="date" required /></div>
+                <div class="col-md-6"><label class="form-label" for="managerValidUntil">Đến hết ngày (không bắt buộc)</label><input class="form-control" id="managerValidUntil" type="date" /></div>
+            </div>
             <div class="form-check mt-3"><input class="form-check-input" id="managerIsPrimary" type="checkbox" /><label class="form-check-label" for="managerIsPrimary">Đặt làm cố vấn chính</label></div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button><button type="submit" class="btn btn-primary">Lưu phân công</button></div>

@@ -57,7 +57,8 @@ public class ListStudentService {
 
     @Transactional
     public ListStudentResponse add(UUID periodId, ListStudentRequest request) {
-        requireActivePeriod(periodId);
+        RegistrationPeriod period = requireActivePeriod(periodId);
+        validateCreditLimit(request.maxAllowedCredits(), period);
         StudentLookup student = findStudent(request.studentId());
         ListStudent record = listRepository.findByRegistrationPeriodIdAndStudentIdAndDeletedAtIsNull(
                 periodId, student.getId()).orElseGet(ListStudent::new);
@@ -74,7 +75,7 @@ public class ListStudentService {
 
     @Transactional
     public ImportResult importExcel(UUID periodId, MultipartFile file) {
-        requireActivePeriod(periodId);
+        RegistrationPeriod period = requireActivePeriod(periodId);
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tệp Excel.");
         }
@@ -119,6 +120,7 @@ public class ListStudentService {
                         continue;
                     }
                     Integer credits = readCredits(row, creditsColumn, formatter);
+                    validateCreditLimit(credits, period);
                     ListStudent record = listRepository.findByRegistrationPeriodIdAndStudentIdAndDeletedAtIsNull(
                                     periodId, student.getId())
                             .orElseGet(ListStudent::new);
@@ -129,6 +131,9 @@ public class ListStudentService {
                     record.setDeletedAt(null);
                     listRepository.save(record);
                     added++;
+                } catch (ResponseStatusException exception) {
+                    skipped++;
+                    errors.add("Dòng " + displayRow + ": " + exception.getReason());
                 } catch (IllegalArgumentException exception) {
                     skipped++;
                     errors.add("Dòng " + displayRow + ": " + exception.getMessage());
@@ -170,6 +175,15 @@ public class ListStudentService {
         return periodRepository.findByIdAndDeletedAtIsNull(id)
                 .filter(period -> Boolean.TRUE.equals(period.getIsActive()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt đăng ký."));
+    }
+
+    private static void validateCreditLimit(Integer maxAllowedCredits, RegistrationPeriod period) {
+        if (maxAllowedCredits != null && period.getMaxCredits() != null
+                && maxAllowedCredits > period.getMaxCredits()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Hạn mức tín chỉ riêng không được vượt quá hạn mức tối đa của đợt.");
+        }
     }
 
     private StudentLookup findStudent(UUID id) {

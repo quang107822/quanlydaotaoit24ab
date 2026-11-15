@@ -18,6 +18,7 @@ com\example\quanlydaotao\n6\entity\ListStudent.class
 com\example\quanlydaotao\n6\service\RegistrationPeriodService.class
 com\example\quanlydaotao\n6\repository\ManagerStudentRepository.class
 com\example\quanlydaotao\n6\dto\RegistrationDtos$EquivalentCourseResponse.class
+com\example\quanlydaotao\n6\repository\SectionScheduleSummary.class
 com\example\quanlydaotao\n6\dto\RegistrationDtos$PaymentStatusRequest.class
 com\example\quanlydaotao\n6\repository\CourseLookupRepository.class
 com\example\quanlydaotao\n6\service\ManagerStudentService.class
@@ -28,10 +29,12 @@ com\example\quanlydaotao\n6\repository\EcourseSectionRepository.class
 com\example\quanlydaotao\n6\dto\RegistrationDtos$ImportResult.class
 com\example\quanlydaotao\n6\service\ListStudentService.class
 com\example\quanlydaotao\n6\dto\RegistrationDtos$EquivalentCourseRequest.class
+com\example\quanlydaotao\n6\repository\SectionScheduleRepository.class
 com\example\quanlydaotao\n6\repository\EmployeeLookupRepository.class
 com\example\quanlydaotao\n6\service\CourseRegistrationQueryService.class
 com\example\quanlydaotao\n6\repository\ListStudentRepository.class
 com\example\quanlydaotao\n6\dto\RegistrationDtos$SectionStatusRequest.class
+com\example\quanlydaotao\n6\entity\SectionSchedule.class
 com\example\quanlydaotao\n6\entity\CourseRegistration.class
 com\example\quanlydaotao\n6\dto\RegistrationDtos.class
 com\example\quanlydaotao\n6\entity\SemesterLookup.class
@@ -59,4 +62,5 @@ com\example\quanlydaotao\n6\dto\RegistrationDtos$CourseOption.class
 com\example\quanlydaotao\n6\dto\RegistrationDtos$ManagerStudentRequest.class
 com\example\quanlydaotao\n6\entity\ManagerStudent.class
 com\example\quanlydaotao\n6\controller\CourseRegistrationQueryController.class
+com\example\quanlydaotao\n6\entity\RoomLookup.class
 com\example\quanlydaotao\n6\controller\ManagerStudentController.class

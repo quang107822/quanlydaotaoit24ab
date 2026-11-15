@@ -17,6 +17,8 @@ D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\e
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\entity\ListStudent.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\entity\ManagerStudent.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\entity\RegistrationPeriod.java
+D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\entity\RoomLookup.java
+D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\entity\SectionSchedule.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\entity\SemesterLookup.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\entity\StudentLookup.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\QuanlydaotaoApplication.java
@@ -29,6 +31,9 @@ D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\r
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\ListStudentRepository.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\ManagerStudentRepository.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\RegistrationPeriodRepository.java
+D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\RoomLookupRepository.java
+D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\SectionScheduleRepository.java
+D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\SectionScheduleSummary.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\SemesterLookupRepository.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\repository\StudentLookupRepository.java
 D:\study\JavaWeb1\quanlydaotaoit24ab\src\main\java\com\example\quanlydaotao\n6\service\CourseRegistrationQueryService.java

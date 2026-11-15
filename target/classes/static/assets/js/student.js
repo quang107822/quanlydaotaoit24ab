@@ -31,6 +31,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    function periodStatusBadge(status) {
+        const details = {
+            NOT_STARTED: ['Chưa mở', 'status-upcoming'],
+            OPEN: ['Đang mở', 'status-open'],
+            CLOSED: ['Đã đóng', 'status-locked']
+        };
+        const [label, className] = details[status] || ['Không xác định', 'status-locked'];
+        return `<span class="status-badge ${className}"><span></span>${label}</span>`;
+    }
+
     sectionModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('sectionModal'));
     periodModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('periodModal'));
     equivalentModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('equivalentModal'));
@@ -58,6 +68,19 @@ async function initializeFromApi() {
     ]);
     failed.push(...dependentResults.filter((result) => result.status === 'rejected'));
     if (failed.length > 0) showApiFailure(failed[0].reason);
+}
+
+function formatLocalDate(value) {
+    if (!value) return '—';
+    const date = new Date(`${value}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? escapeHtml(value) : new Intl.DateTimeFormat('vi-VN').format(date);
+}
+
+function localDateValue(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
 async function loadLookups() {
@@ -218,8 +241,8 @@ function populatePeriodSelectors() {
 
     const periodStats = document.querySelectorAll('#screen-periods .mini-stat strong');
     periodStats[0].textContent = registrationPeriods.length;
-    periodStats[1].textContent = registrationPeriods.filter((period) => period.isOpen).length;
-    periodStats[2].textContent = registrationPeriods.filter((period) => new Date(period.startTime) > new Date()).length;
+    periodStats[1].textContent = registrationPeriods.filter((period) => period.status === 'OPEN').length;
+    periodStats[2].textContent = registrationPeriods.filter((period) => period.status === 'NOT_STARTED').length;
 }
 
 function renderRegistrationPeriods() {
@@ -235,7 +258,7 @@ function renderRegistrationPeriods() {
         <td>${formatDateTime(period.startTime)} – ${formatDateTime(period.endTime)}</td>
         <td>${period.minCredits} – ${period.maxCredits} tín chỉ</td>
         <td><span class="soft-tag">${period.allowRetake ? 'Cho phép học lại' : 'Không cho học lại'}</span></td>
-        <td>${period.isOpen ? statusBadge(1) : statusBadge(3)}</td>
+        <td>${periodStatusBadge(period.status)}</td>
         <td class="text-end"><div class="btn-group btn-group-sm">
             <button class="btn btn-outline-secondary" data-api-action="period-edit" data-id="${escapeHtml(period.id)}" aria-label="Sửa đợt"><i class="bi bi-pencil"></i></button>
             <button class="btn btn-light" data-api-action="period-toggle" data-id="${escapeHtml(period.id)}">${period.isOpen ? 'Đóng cổng' : 'Mở cổng'}</button>
@@ -249,9 +272,9 @@ function renderEquivalentCourses() {
     if (!body) return;
     body.innerHTML = equivalentCourses.map((relation) => `<tr>
         <td><strong>${escapeHtml(relation.originalCourseCode)} · ${escapeHtml(relation.originalCourseName)}</strong></td>
-        <td><i class="bi bi-arrow-right text-primary"></i></td>
+        <td><i class="bi ${relation.equivalenceType === 1 ? 'bi-arrow-left-right' : 'bi-arrow-right'} text-primary"></i></td>
         <td><strong>${escapeHtml(relation.equivalentCourseCode)} · ${escapeHtml(relation.equivalentCourseName)}</strong></td>
-        <td><span class="soft-tag ${relation.equivalenceType === 2 ? 'soft-tag-purple' : ''}">${relation.equivalenceType === 2 ? 'Thay thế hoàn toàn' : 'Tương đương 1–1'}</span></td>
+        <td><span class="soft-tag ${relation.equivalenceType === 2 ? 'soft-tag-purple' : ''}">${relation.equivalenceType === 2 ? 'Thay thế một chiều' : 'Tương đương hai chiều'}</span></td>
         <td>${escapeHtml(relation.effectDate || '—')}</td>
         <td><div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary" data-api-action="equivalent-edit" data-id="${escapeHtml(relation.id)}" aria-label="Sửa quy tắc"><i class="bi bi-pencil"></i></button><button class="btn btn-outline-danger" data-api-action="equivalent-delete" data-id="${escapeHtml(relation.id)}" aria-label="Gỡ quy tắc"><i class="bi bi-trash"></i></button></div></td>
     </tr>`).join('') || '<tr><td colspan="6" class="text-center text-body-secondary py-4">Không có quy tắc tương đương.</td></tr>';
@@ -309,8 +332,9 @@ function renderManagerStudents() {
         <td><strong>${escapeHtml(item.managerName)}</strong><small>${escapeHtml(item.managerCode)}</small></td>
         <td><span class="soft-tag ${item.roleType === 2 ? 'soft-tag-purple' : ''}">${item.roleType === 2 ? 'Cán bộ hỗ trợ' : 'Cố vấn học tập'}</span></td>
         <td>${item.isPrimary ? 'Có' : 'Không'}</td>
+        <td>${formatLocalDate(item.validFrom)} – ${item.validUntil ? formatLocalDate(item.validUntil) : 'Không thời hạn'}</td>
         <td><button class="btn btn-sm btn-outline-danger" data-api-action="manager-delete" data-id="${escapeHtml(item.id)}">Gỡ</button></td>
-    </tr>`).join('') || '<tr><td colspan="5" class="text-center text-body-secondary py-4">Không có phân công phù hợp.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="6" class="text-center text-body-secondary py-4">Không có phân công phù hợp.</td></tr>';
 }
 
 async function loadReportSummary() {
@@ -527,13 +551,22 @@ async function saveManagerAssignment(event) {
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const roleType = Number(document.getElementById('managerRoleType').value);
+    const validFrom = document.getElementById('managerValidFrom').value;
+    const validUntil = document.getElementById('managerValidUntil').value;
+    if (validUntil && validUntil < validFrom) {
+        notify('Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.', 'warning');
+        document.getElementById('managerValidUntil').focus();
+        return;
+    }
     await apiRequest(API_ENDPOINTS.MANAGER_STUDENTS, {
         method: 'POST',
         body: JSON.stringify({
             studentId: document.getElementById('managerStudentId').value,
             managerId: document.getElementById('managerEmployeeId').value,
             roleType,
-            isPrimary: roleType === 1 && document.getElementById('managerIsPrimary').checked
+            isPrimary: roleType === 1 && document.getElementById('managerIsPrimary').checked,
+            validFrom,
+            validUntil: validUntil || null
         })
     });
     managerAssignModal.hide();
@@ -609,8 +642,8 @@ function updateOverview() {
     document.getElementById('overviewTotal').textContent = totalSections;
     document.getElementById('overviewFull').textContent = fullSections;
     document.getElementById('overviewOpenPeriods').textContent =
-        registrationPeriods.filter((period) => period.isOpen).length;
-    const activePeriod = registrationPeriods.find((period) => period.isOpen);
+        registrationPeriods.filter((period) => period.status === 'OPEN').length;
+    const activePeriod = registrationPeriods.find((period) => period.status === 'OPEN');
     document.getElementById('overviewActivePeriod').textContent = activePeriod?.name || 'Không có đợt đang mở';
     document.getElementById('overviewActivePeriodDates').textContent = activePeriod
         ? `${formatDateTime(activePeriod.startTime)} – ${formatDateTime(activePeriod.endTime)}`
@@ -646,6 +679,7 @@ function handleDemoAction(action) {
     }
     if (action === 'advisor-assign') {
         document.getElementById('managerAssignForm').reset();
+        document.getElementById('managerValidFrom').value = localDateValue(new Date());
         syncPrimaryAdvisorControl();
         managerAssignModal.show();
         return;
@@ -742,10 +776,17 @@ async function saveEquivalentCourse(event) {
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const id = document.getElementById('equivalentId').value;
+    const originalCourseId = document.getElementById('originalCourseId').value;
+    const equivalentCourseId = document.getElementById('equivalentCourseId').value;
+    if (originalCourseId === equivalentCourseId) {
+        notify('Môn gốc và môn thay thế phải là hai môn khác nhau.', 'warning');
+        document.getElementById('equivalentCourseId').focus();
+        return;
+    }
     const effectDate = document.getElementById('equivalenceEffectDate').value;
     const payload = {
-        originalCourseId: document.getElementById('originalCourseId').value,
-        equivalentCourseId: document.getElementById('equivalentCourseId').value,
+        originalCourseId,
+        equivalentCourseId,
         equivalenceType: Number(document.getElementById('equivalenceType').value),
         effectDate: effectDate || null,
         note: document.getElementById('equivalenceNote').value.trim() || null
@@ -811,7 +852,7 @@ function renderSummary(visible) {
 function renderTable(pageSections, offset) {
     const body = document.getElementById('courseTableBody');
     if (pageSections.length === 0) {
-        body.innerHTML = `<tr><td colspan="7" class="empty-state">
+        body.innerHTML = `<tr><td colspan="8" class="empty-state">
             <i class="bi bi-search"></i><strong>${totalSections === 0 ? 'Chưa có dữ liệu lớp học phần' : 'Không tìm thấy lớp học phần'}</strong>
             <span>${totalSections === 0 ? 'Kiểm tra kết nối cơ sở dữ liệu hoặc điều chỉnh bộ lọc.' : 'Thử đổi từ khóa hoặc bộ lọc của bạn.'}</span></td></tr>`;
         return;
@@ -829,6 +870,7 @@ function renderTable(pageSections, offset) {
             <td><div class="course-name">${escapeHtml(section.courseName)}</div>
                 <small class="text-body-secondary">${escapeHtml(section.courseCode)} · ${escapeHtml(semesterName(section.semesterId))}</small></td>
             <td class="text-center"><span class="credit-pill">${section.credits}</span></td>
+            <td>${renderSchedules(section.schedules)}</td>
             <td><div class="capacity-label"><span>${section.currentEnrolled} / ${section.maxCapacity}</span><span>${barDescription}</span></div>
                 <div class="progress capacity-progress" role="progressbar" aria-label="Tỷ lệ ghi danh ${escapeHtml(section.code)}"
                     aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100">
@@ -857,6 +899,40 @@ function renderTable(pageSections, offset) {
             </div></td>
         </tr>`;
     }).join('');
+}
+
+function renderSchedules(schedules) {
+    if (!Array.isArray(schedules) || schedules.length === 0) {
+        return '<span class="text-body-secondary">Chưa có lịch</span>';
+    }
+    const visible = schedules.slice(0, 2).map((schedule) => {
+        const day = schedule.dayOfWeek == null
+            ? 'Thứ chưa rõ'
+            : `Thứ trong tuần (mã ${schedule.dayOfWeek})`;
+        const periods = schedule.startPeriod == null || schedule.endPeriod == null
+            ? 'Chưa rõ tiết'
+            : `Tiết ${schedule.startPeriod}-${schedule.endPeriod}`;
+        const room = [schedule.roomName, schedule.roomCode].filter(Boolean).join(' · ');
+        const lecturer = [schedule.lecturerName, schedule.lecturerCode].filter(Boolean).join(' · ');
+        const details = [
+            lecturer ? `GV: ${lecturer}` : '',
+            room ? `Phòng: ${room}` : '',
+            schedule.sessionCount > 1 ? `${schedule.sessionCount} buổi` : ''
+        ].filter(Boolean).map(escapeHtml).join(' · ');
+        const dates = [schedule.firstDate, schedule.lastDate]
+            .map((value) => value ? value.slice(0, 10) : null)
+            .filter(Boolean);
+        const dateRange = dates.length === 2
+            ? `${formatLocalDate(dates[0])} - ${formatLocalDate(dates[1])}`
+            : dates.length === 1 ? formatLocalDate(dates[0]) : '';
+        return `<div class="schedule-item"><strong>${escapeHtml(day)} · ${escapeHtml(periods)}</strong>
+            ${details ? `<small>${details}</small>` : ''}
+            ${dateRange ? `<small>${escapeHtml(dateRange)}</small>` : ''}</div>`;
+    }).join('');
+    const remaining = schedules.length - visible.length;
+    return `<div class="schedule-list">${visible}${remaining > 0
+        ? `<small class="text-body-secondary">+ ${remaining} khung giờ khác</small>`
+        : ''}</div>`;
 }
 
 function statusBadge(status) {

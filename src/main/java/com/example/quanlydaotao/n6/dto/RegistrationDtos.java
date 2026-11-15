@@ -1,6 +1,7 @@
 package com.example.quanlydaotao.n6.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -40,7 +41,8 @@ public final class RegistrationDtos {
             Integer maxCredits,
             Boolean allowRetake,
             Boolean isOpen,
-            Boolean isActive) {
+            Boolean isActive,
+            String status) {
     }
 
     public record OpenRequest(@NotNull Boolean isOpen) {
@@ -66,7 +68,21 @@ public final class RegistrationDtos {
             Integer maxCapacity,
             Integer currentEnrolled,
             Integer status,
-            Long rowVersion) {
+            Long rowVersion,
+            java.util.List<SectionScheduleResponse> schedules) {
+    }
+
+    public record SectionScheduleResponse(
+            Integer dayOfWeek,
+            Integer startPeriod,
+            Integer endPeriod,
+            LocalDateTime firstDate,
+            LocalDateTime lastDate,
+            String lecturerCode,
+            String lecturerName,
+            String roomCode,
+            String roomName,
+            Long sessionCount) {
     }
 
     public record SectionStatusRequest(@NotNull @Min(1) @Max(3) Integer status) {
@@ -123,7 +139,9 @@ public final class RegistrationDtos {
             @NotNull UUID studentId,
             @NotNull UUID managerId,
             @NotNull @Min(1) @Max(2) Integer roleType,
-            Boolean isPrimary) {
+            Boolean isPrimary,
+            @NotNull LocalDate validFrom,
+            LocalDate validUntil) {
     }
 
     public record ManagerStudentResponse(
@@ -135,7 +153,9 @@ public final class RegistrationDtos {
             String managerCode,
             String managerName,
             Integer roleType,
-            Boolean isPrimary) {
+            Boolean isPrimary,
+            LocalDate validFrom,
+            LocalDate validUntil) {
     }
 
     public record CourseRegistrationResponse(
