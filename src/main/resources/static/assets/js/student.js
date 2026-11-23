@@ -8,19 +8,97 @@ let managers = [];
 let registrationPeriods = [];
 let equivalentCourses = [];
 let eligibleStudents = [];
+let eligibleStudentsPeriodId;
 let managerStudents = [];
 let sections = [];
 let totalSections = 0;
 let currentPage = 0;
 let sectionModal;
+let courseCatalogModal;
 let periodModal;
 let equivalentModal;
 let studentAddModal;
 let managerAssignModal;
 let registrationsDrawer;
+let registrationSection;
 let toastTimer;
 let searchTimer;
 let eligibleImportInput;
+let activeApiRequests = 0;
+
+function startProgressBar() {
+    activeApiRequests++;
+    const bar = document.getElementById('topProgressBar');
+    if (!bar) return;
+    bar.classList.remove('completed');
+    bar.classList.add('loading');
+    bar.style.width = '35%';
+    setTimeout(() => {
+        if (activeApiRequests > 0) {
+            bar.style.width = '70%';
+        }
+    }, 200);
+}
+
+function completeProgressBar() {
+    activeApiRequests = Math.max(0, activeApiRequests - 1);
+    if (activeApiRequests === 0) {
+        const bar = document.getElementById('topProgressBar');
+        if (!bar) return;
+        bar.style.width = '100%';
+        setTimeout(() => {
+            bar.classList.add('completed');
+            setTimeout(() => {
+                bar.classList.remove('loading', 'completed');
+                bar.style.width = '0%';
+            }, 300);
+        }, 150);
+    }
+}
+
+function triggerTopProgressBar() {
+    const bar = document.getElementById('topProgressBar');
+    if (!bar) return;
+    bar.classList.remove('completed');
+    bar.classList.add('loading');
+    bar.style.width = '45%';
+    setTimeout(() => {
+        bar.style.width = '100%';
+        setTimeout(() => {
+            bar.classList.add('completed');
+            setTimeout(() => {
+                bar.classList.remove('loading', 'completed');
+                bar.style.width = '0%';
+            }, 300);
+        }, 150);
+    }, 100);
+}
+
+function initBackToTop() {
+    const btn = document.getElementById('backToTopButton');
+    if (!btn) return;
+    const handleScroll = () => {
+        if (window.scrollY > 200) {
+            btn.classList.add('visible');
+        } else {
+            btn.classList.remove('visible');
+        }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+}
+
+function periodStatusBadge(status) {
+    const details = {
+        NOT_STARTED: ['Chưa mở', 'status-upcoming'],
+        OPEN: ['Đang mở', 'status-open'],
+        CLOSED: ['Đã đóng', 'status-locked']
+    };
+    const [label, className] = details[status] || ['Không xác định', 'status-locked'];
+    return `<span class="status-badge ${className}"><span></span>${label}</span>`;
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     bindModuleNavigation();
@@ -31,22 +109,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    function periodStatusBadge(status) {
-        const details = {
-            NOT_STARTED: ['Chưa mở', 'status-upcoming'],
-            OPEN: ['Đang mở', 'status-open'],
-            CLOSED: ['Đã đóng', 'status-locked']
-        };
-        const [label, className] = details[status] || ['Không xác định', 'status-locked'];
-        return `<span class="status-badge ${className}"><span></span>${label}</span>`;
-    }
-
     sectionModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('sectionModal'));
+    courseCatalogModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('courseCatalogModal'));
     periodModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('periodModal'));
     equivalentModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('equivalentModal'));
     studentAddModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('studentAddModal'));
     managerAssignModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('managerAssignModal'));
     registrationsDrawer = window.bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('registrationsDrawer'));
+    initBackToTop();
     bindEvents();
     initializeFromApi();
 });
@@ -208,9 +278,38 @@ function populatePeopleSelectors() {
         });
         select.value = selectedId;
     };
-    populate('eligibleStudentId', students, 'Chọn sinh viên');
     populate('managerStudentId', students, 'Chọn sinh viên');
     populate('managerEmployeeId', managers, 'Chọn cán bộ');
+    refreshEligibleStudentOptions();
+}
+
+function refreshEligibleStudentOptions() {
+    const select = document.getElementById('eligibleStudentId');
+    if (!select) return;
+    const selectedId = select.value;
+    const periodId = document.getElementById('eligiblePeriodSelect')?.value;
+    const hasLoadedPeriod = Boolean(periodId && eligibleStudentsPeriodId === periodId);
+    const eligibleIds = new Set(eligibleStudents.map((student) => student.studentId));
+    const availableStudents = hasLoadedPeriod
+        ? students.filter((student) => !eligibleIds.has(student.id))
+        : [];
+    select.replaceChildren(new Option('Chọn sinh viên', ''));
+    availableStudents.forEach((student) => {
+        select.add(new Option(`${student.code} · ${student.fullName}`, student.id));
+    });
+    select.value = availableStudents.some((student) => student.id === selectedId) ? selectedId : '';
+    const submit = document.querySelector('#studentAddForm button[type="submit"]');
+    if (submit) submit.disabled = availableStudents.length === 0;
+    const hint = document.getElementById('eligibleStudentOptionsHint');
+    if (hint) {
+        hint.textContent = !periodId
+            ? 'Chọn đợt đăng ký trước.'
+            : !hasLoadedPeriod
+                ? 'Đang tải danh sách quyền đăng ký...'
+                : availableStudents.length === 0
+                    ? 'Tất cả sinh viên hiện có đã được cấp quyền trong đợt này.'
+                    : `${availableStudents.length} sinh viên chưa được cấp quyền trong đợt này.`;
+    }
 }
 
 function populatePeriodSelectors() {
@@ -261,7 +360,7 @@ function renderRegistrationPeriods() {
         <td>${periodStatusBadge(period.status)}</td>
         <td class="text-end"><div class="btn-group btn-group-sm">
             <button class="btn btn-outline-secondary" data-api-action="period-edit" data-id="${escapeHtml(period.id)}" aria-label="Sửa đợt"><i class="bi bi-pencil"></i></button>
-            <button class="btn btn-light" data-api-action="period-toggle" data-id="${escapeHtml(period.id)}">${period.isOpen ? 'Đóng cổng' : 'Mở cổng'}</button>
+            <button class="btn btn-light period-toggle-button" data-api-action="period-toggle" data-id="${escapeHtml(period.id)}">${period.isOpen ? 'Đóng cổng' : 'Mở cổng'}</button>
             <button class="btn btn-outline-danger" data-api-action="period-delete" data-id="${escapeHtml(period.id)}" aria-label="Xóa đợt"><i class="bi bi-trash"></i></button>
         </div></td>
     </tr>`).join('');
@@ -283,8 +382,10 @@ function renderEquivalentCourses() {
 async function loadEligibleStudents() {
     const periodId = document.getElementById('eligiblePeriodSelect')?.value;
     const body = document.querySelector('#screen-eligible-students tbody');
+    eligibleStudentsPeriodId = undefined;
     if (!periodId) {
         eligibleStudents = [];
+        refreshEligibleStudentOptions();
         if (body) body.innerHTML = '<tr><td colspan="5" class="text-center text-body-secondary py-4">Chọn đợt đăng ký để tải danh sách.</td></tr>';
         document.getElementById('eligibleCount').textContent = 'Chưa chọn đợt đăng ký';
         return;
@@ -294,9 +395,13 @@ async function loadEligibleStudents() {
     try {
         eligibleStudents = await apiRequest(`${API_ENDPOINTS.REGISTRATION_PERIODS}/${encodeURIComponent(periodId)}/students`);
     } catch (error) {
+        eligibleStudents = [];
+        refreshEligibleStudentOptions();
         if (body) body.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${escapeHtml(error.message)}</td></tr>`;
         throw error;
     }
+    eligibleStudentsPeriodId = periodId;
+    refreshEligibleStudentOptions();
     const selected = registrationPeriods.find((period) => period.id === periodId);
     const context = document.querySelector('.eligibility-context');
     context.querySelector('strong').textContent = selected?.name || '';
@@ -368,37 +473,48 @@ async function loadRetakeStatistics() {
 }
 
 async function apiRequest(url, options = {}) {
-    const headers = new Headers(options.headers);
-    if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
-        headers.set('Content-Type', 'application/json');
-    }
-    const response = await fetch(url, {
-        ...options,
-        headers
-    });
-    if (response.status === 204) return null;
-    const responseText = await response.text();
-    let payload = null;
-    if (responseText) {
-        try {
-            payload = JSON.parse(responseText);
-        } catch (error) {
-            if (!(error instanceof SyntaxError)) throw error;
-            payload = responseText;
+    startProgressBar();
+    try {
+        const headers = new Headers(options.headers);
+        if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+            headers.set('Content-Type', 'application/json');
         }
+        const response = await fetch(url, {
+            ...options,
+            headers
+        });
+        if (response.status === 204) return null;
+        const responseText = await response.text();
+        let payload = null;
+        if (responseText) {
+            try {
+                payload = JSON.parse(responseText);
+            } catch (error) {
+                if (!(error instanceof SyntaxError)) throw error;
+                payload = responseText;
+            }
+        }
+        if (!response.ok) {
+            const detail = typeof payload === 'string'
+                ? payload
+                : payload?.detail || payload?.message || payload?.reason;
+            const title = typeof payload === 'object' && payload
+                ? payload.error || payload.title
+                : null;
+            const message = detail || (title
+                ? `${title} (HTTP ${response.status})`
+                : `API trả về HTTP ${response.status}.`);
+            throw new Error(message);
+        }
+        return payload;
+    } finally {
+        completeProgressBar();
     }
-    if (!response.ok) {
-        const message = typeof payload === 'string'
-            ? payload
-            : payload?.detail || payload?.message || payload?.error || `API trả về HTTP ${response.status}.`;
-        throw new Error(message);
-    }
-    return payload;
 }
 
 function showApiFailure(error) {
     console.error('API request failed:', error);
-    notify(`Không tải được dữ liệu từ API: ${error.message}`, 'danger');
+    notify(`Thao tác API thất bại: ${error.message}`, 'danger');
 }
 
 async function loadSections() {
@@ -447,17 +563,47 @@ function bindEvents() {
         loadSections().catch(showApiFailure);
     });
     document.getElementById('addSectionButton').addEventListener('click', () => openSectionForm());
+    document.getElementById('addCourseButton').addEventListener('click', () => {
+        document.getElementById('courseCatalogForm').reset();
+        courseCatalogModal.show();
+    });
+    document.getElementById('courseCatalogForm').addEventListener('submit', (event) => {
+        saveCourseCatalogEntry(event).catch(showApiFailure);
+    });
+    document.getElementById('newCourseCode').addEventListener('input', (event) => {
+        event.currentTarget.value = event.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    });
     document.getElementById('periodForm').addEventListener('submit', (event) => savePeriod(event).catch(showApiFailure));
     document.getElementById('equivalentForm').addEventListener('submit', (event) => saveEquivalentCourse(event).catch(showApiFailure));
     document.getElementById('studentAddForm').addEventListener('submit', (event) => saveEligibleStudent(event).catch(showApiFailure));
     document.getElementById('managerAssignForm').addEventListener('submit', (event) => saveManagerAssignment(event).catch(showApiFailure));
     document.getElementById('courseForm').addEventListener('submit', (event) => saveSection(event).catch(showApiFailure));
+    document.getElementById('registrationPeriodId').addEventListener('change', () => {
+        loadRegistrationEligibleStudents().catch(showApiFailure);
+    });
+    document.getElementById('registrationCreateForm').addEventListener('submit', (event) => {
+        createCourseRegistration(event).catch(showApiFailure);
+    });
+    document.getElementById('toggleRegistrationFormButton').addEventListener('click', toggleRegistrationForm);
+    document.getElementById('sectionLecturerForm').addEventListener('submit', (event) => {
+        saveSectionLecturer(event).catch(showApiFailure);
+    });
+    document.getElementById('sectionLecturerSearch').addEventListener('input', () => {
+        populateSectionLecturerOptions(
+            document.getElementById('sectionLecturerId').value,
+            document.getElementById('sectionLecturerSearch').value
+        );
+    });
+    bindRegistrationDrawerResize();
     document.getElementById('managerRoleType').addEventListener('change', syncPrimaryAdvisorControl);
     document.getElementById('courseTableBody').addEventListener('click', (event) => {
         handleSectionAction(event).catch(showApiFailure);
     });
     document.getElementById('exportButton').addEventListener('click', () => exportRegistrations().catch(showApiFailure));
     document.getElementById('reportExportButton').addEventListener('click', () => exportRegistrations().catch(showApiFailure));
+    document.getElementById('registrationExportButton').addEventListener('click', () => {
+        exportSectionRegistrations().catch(showApiFailure);
+    });
     document.addEventListener('click', (event) => {
         const apiButton = event.target.closest('[data-api-action]');
         if (apiButton) {
@@ -480,6 +626,53 @@ function bindEvents() {
     document.body.append(eligibleImportInput);
     const courseSearch = document.querySelector('#screen-courses .list-search input');
     courseSearch?.addEventListener('input', () => renderCourseCatalog(courseSearch.value));
+}
+
+function bindRegistrationDrawerResize() {
+    const drawer = document.getElementById('registrationsDrawer');
+    const handle = drawer.querySelector('.drawer-resize-handle');
+    const minWidth = () => Math.min(360, window.innerWidth);
+    const maxWidth = () => window.innerWidth;
+    const setWidth = (width) => {
+        drawer.style.width = `${Math.max(minWidth(), Math.min(maxWidth(), width))}px`;
+        handle.setAttribute('aria-valuemin', String(minWidth()));
+        handle.setAttribute('aria-valuemax', String(maxWidth()));
+        handle.setAttribute('aria-valuenow', String(Math.round(drawer.getBoundingClientRect().width)));
+    };
+    setWidth(drawer.getBoundingClientRect().width);
+    window.addEventListener('resize', () => setWidth(drawer.getBoundingClientRect().width));
+
+    handle.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        const startX = event.clientX;
+        const startWidth = drawer.getBoundingClientRect().width;
+        handle.setPointerCapture(event.pointerId);
+        const originalCursor = document.body.style.cursor;
+        const originalUserSelect = document.body.style.userSelect;
+        document.body.style.cursor = 'ew-resize';
+        document.body.style.userSelect = 'none';
+
+        const finishResize = () => {
+            document.body.style.cursor = originalCursor;
+            document.body.style.userSelect = originalUserSelect;
+            handle.removeEventListener('pointermove', resize);
+            handle.removeEventListener('pointerup', finishResize);
+            handle.removeEventListener('pointercancel', finishResize);
+        };
+        const resize = (moveEvent) => setWidth(startWidth + startX - moveEvent.clientX);
+
+        handle.addEventListener('pointermove', resize);
+        handle.addEventListener('pointerup', finishResize);
+        handle.addEventListener('pointercancel', finishResize);
+    });
+
+    handle.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            const direction = event.key === 'ArrowLeft' ? 24 : -24;
+            setWidth(drawer.getBoundingClientRect().width + direction);
+        }
+    });
 }
 
 async function handleApiAction(button) {
@@ -533,6 +726,14 @@ async function saveEligibleStudent(event) {
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const periodId = document.getElementById('eligiblePeriodSelect').value;
+    if (!periodId) {
+        notify('Hãy chọn đợt đăng ký trước khi thêm sinh viên.', 'warning');
+        return;
+    }
+    if (eligibleStudentsPeriodId !== periodId) {
+        notify('Không thể tải danh sách sinh viên đủ điều kiện. Hãy tải lại trang hoặc chọn lại đợt.', 'danger');
+        return;
+    }
     const credits = document.getElementById('eligibleMaxCredits').value;
     await apiRequest(`${API_ENDPOINTS.REGISTRATION_PERIODS}/${encodeURIComponent(periodId)}/students`, {
         method: 'POST',
@@ -603,14 +804,25 @@ function navigateToScreen(name) {
 }
 
 function showScreen(name, closeSidebar) {
-    const screen = document.getElementById(`screen-${name}`);
+    const targetId = `screen-${name}`;
+    const screen = document.getElementById(targetId);
     if (!screen) {
         name = 'sections';
     }
+    triggerTopProgressBar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
     document.querySelectorAll('.module-screen').forEach((element) => {
         const active = element.id === `screen-${name}`;
-        element.classList.toggle('active', active);
-        element.hidden = !active;
+        if (active) {
+            element.hidden = false;
+            element.classList.remove('active');
+            void element.offsetWidth; // Force reflow to re-trigger smooth transition
+            element.classList.add('active');
+        } else {
+            element.classList.remove('active');
+            element.hidden = true;
+        }
     });
     document.querySelectorAll('.sidebar-menu [data-screen]').forEach((link) => {
         const active = link.dataset.screen === name;
@@ -669,11 +881,22 @@ function handleDemoAction(action) {
         return;
     }
     if (action === 'student-add') {
-        if (!document.getElementById('eligiblePeriodSelect')?.value) {
+        const periodId = document.getElementById('eligiblePeriodSelect')?.value;
+        if (!periodId) {
             notify('Hãy chọn đợt đăng ký trước khi thêm sinh viên.', 'warning');
             return;
         }
+        const period = registrationPeriods.find((item) => item.id === periodId);
         document.getElementById('studentAddForm').reset();
+        document.getElementById('eligibleStudentId').selectedIndex = 0;
+        const creditLimit = document.getElementById('eligibleMaxCredits');
+        creditLimit.value = '';
+        creditLimit.max = String(period?.maxCredits ?? 255);
+        refreshEligibleStudentOptions();
+        if (document.getElementById('eligibleStudentId').options.length <= 1) {
+            notify('Tất cả sinh viên hiện có đã được cấp quyền trong đợt này.', 'warning');
+            return;
+        }
         studentAddModal.show();
         return;
     }
@@ -734,13 +957,27 @@ async function savePeriod(event) {
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const id = document.getElementById('periodId').value;
+    const startTime = document.getElementById('periodStartTime').value;
+    const endTime = document.getElementById('periodEndTime').value;
+    const minCredits = Number(document.getElementById('periodMinCredits').value);
+    const maxCredits = Number(document.getElementById('periodMaxCredits').value);
+    if (startTime >= endTime) {
+        notify('Thời điểm bắt đầu phải trước thời điểm kết thúc.', 'warning');
+        document.getElementById('periodEndTime').focus();
+        return;
+    }
+    if (minCredits > maxCredits) {
+        notify('Tín chỉ tối đa phải lớn hơn hoặc bằng tín chỉ tối thiểu.', 'warning');
+        document.getElementById('periodMaxCredits').focus();
+        return;
+    }
     const payload = {
         name: document.getElementById('periodName').value.trim(),
         semesterId: document.getElementById('periodSemesterId').value,
-        startTime: `${document.getElementById('periodStartTime').value}:00`,
-        endTime: `${document.getElementById('periodEndTime').value}:00`,
-        minCredits: Number(document.getElementById('periodMinCredits').value),
-        maxCredits: Number(document.getElementById('periodMaxCredits').value),
+        startTime: `${startTime}:00`,
+        endTime: `${endTime}:00`,
+        minCredits,
+        maxCredits,
         allowRetake: document.getElementById('periodAllowRetake').checked,
         isOpen: document.getElementById('periodIsOpen').checked
     };
@@ -1021,6 +1258,31 @@ async function saveSection(event) {
     notify(current ? 'Đã cập nhật lớp học phần.' : 'Đã tạo lớp học phần.');
 }
 
+async function saveCourseCatalogEntry(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+
+    const code = document.getElementById('newCourseCode').value.trim();
+    const name = document.getElementById('newCourseName').value.trim();
+    const credits = Number(document.getElementById('newCourseCredits').value);
+    if (!Number.isInteger(credits) || credits < 1 || credits > 30) {
+        notify('Số tín chỉ phải là số nguyên từ 1 đến 30.', 'warning');
+        return;
+    }
+
+    const course = await apiRequest(API_ENDPOINTS.COURSE_CATALOG, {
+        method: 'POST',
+        body: JSON.stringify({ code, name, credits })
+    });
+    courses.push(course);
+    courses.sort((left, right) => left.code.localeCompare(right.code, 'vi'));
+    populateLookups();
+    renderCourseCatalog(document.querySelector('#screen-courses .list-search input').value);
+    courseCatalogModal.hide();
+    notify(`Đã thêm môn học ${course.code} vào danh mục.`);
+}
+
 async function changeStatus(section, status) {
     const labels = { 1: 'mở', 2: 'hủy', 3: 'khóa' };
     if (status === 2 && !window.confirm(`Hủy lớp ${section.code}? Các đăng ký đang hiệu lực sẽ được chuyển sang trạng thái hủy.`)) {
@@ -1035,12 +1297,29 @@ async function changeStatus(section, status) {
 }
 
 async function showRegistrations(section) {
+    registrationSection = section;
     const activeRegistrations = await apiRequest(
         `${API_ENDPOINTS.REGISTRATIONS}/section/${encodeURIComponent(section.id)}`
     );
+    await populateRegistrationForm(section);
+    document.getElementById('sectionDetailSummary').innerHTML = `
+        <div><span>Mã lớp</span><strong>${escapeHtml(section.code)}</strong></div>
+        <div><span>Môn học</span><strong>${escapeHtml(section.courseCode)} · ${escapeHtml(section.courseName)}</strong></div>
+        <div><span>Học kỳ</span><strong>${escapeHtml(semesterName(section.semesterId))}</strong></div>
+        <div><span>Số tín chỉ</span><strong>${section.credits} tín chỉ</strong></div>
+        <div><span>Sĩ số</span><strong>${section.currentEnrolled} / ${section.maxCapacity}</strong></div>`;
+    document.getElementById('sectionLecturerSearch').value = '';
+    populateSectionLecturerOptions(section.lecturerId);
+    const registrationForm = document.getElementById('registrationCreateForm');
+    registrationForm.classList.add('d-none');
+    const toggleButton = document.getElementById('toggleRegistrationFormButton');
+    toggleButton.setAttribute('aria-expanded', 'false');
+    toggleButton.innerHTML = '<i class="bi bi-person-plus me-1"></i>Thêm sinh viên';
     document.getElementById('registrationsDrawerTitle').textContent = `Sinh viên ghi danh · ${section.code}`;
     document.getElementById('registrationsDrawerSubtitle').textContent =
         `${section.courseName} · ${semesterName(section.semesterId)}`;
+    document.getElementById('sectionStudentCount').textContent =
+        `${activeRegistrations.length} sinh viên đã ghi danh vào lớp học phần`;
     document.getElementById('drawerSummary').innerHTML = `
         <div><span>Sĩ số hiện tại</span><strong>${section.currentEnrolled} / ${section.maxCapacity}</strong></div>
         <div><span>Đã thanh toán</span><strong>${activeRegistrations.filter((item) => item.isPaid).length}</strong></div>
@@ -1064,6 +1343,135 @@ async function showRegistrations(section) {
     registrationsDrawer.show();
 }
 
+function populateSectionLecturerOptions(selectedId, search = '') {
+    const select = document.getElementById('sectionLecturerId');
+    const keyword = search.trim().toLocaleLowerCase('vi');
+    const matchingLecturers = managers.filter((lecturer) =>
+        `${lecturer.code} ${lecturer.fullName}`.toLocaleLowerCase('vi').includes(keyword));
+    select.replaceChildren(new Option('Chọn giảng viên', ''));
+    matchingLecturers.forEach((lecturer) => {
+        select.add(new Option(`${lecturer.code} · ${lecturer.fullName}`, lecturer.id));
+    });
+    select.value = matchingLecturers.some((lecturer) => lecturer.id === selectedId) ? selectedId : '';
+}
+
+function toggleRegistrationForm() {
+    const form = document.getElementById('registrationCreateForm');
+    const button = document.getElementById('toggleRegistrationFormButton');
+    const isOpening = form.classList.contains('d-none');
+    form.classList.toggle('d-none', !isOpening);
+    button.setAttribute('aria-expanded', String(isOpening));
+    button.innerHTML = isOpening
+        ? '<i class="bi bi-x-lg me-1"></i>Đóng biểu mẫu'
+        : '<i class="bi bi-person-plus me-1"></i>Thêm sinh viên';
+    if (isOpening) document.getElementById('registrationPeriodId').focus();
+}
+
+async function saveSectionLecturer(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity() || !registrationSection) return;
+
+    const button = document.getElementById('saveSectionLecturerButton');
+    button.disabled = true;
+    try {
+        registrationSection = await apiRequest(
+            `${API_ENDPOINTS.ECOURSE_SECTIONS}/${encodeURIComponent(registrationSection.id)}/lecturer`,
+            {
+                method: 'PATCH',
+                body: JSON.stringify({ lecturerId: document.getElementById('sectionLecturerId').value })
+            }
+        );
+        const index = sections.findIndex((section) => section.id === registrationSection.id);
+        if (index >= 0) sections[index] = registrationSection;
+        render();
+        notify(`Đã phân công ${registrationSection.lecturerName} phụ trách lớp ${registrationSection.code}.`);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function populateRegistrationForm(section) {
+    const periodSelect = document.getElementById('registrationPeriodId');
+    const currentPeriodId = periodSelect.value;
+    const matchingPeriods = registrationPeriods.filter((period) =>
+        period.semesterId === section.semesterId
+        && period.status === 'OPEN'
+        && period.isOpen
+        && period.isActive);
+    periodSelect.replaceChildren(new Option('Chọn đợt đang mở', ''));
+    matchingPeriods.forEach((period) => periodSelect.add(new Option(period.name, period.id)));
+    periodSelect.value = matchingPeriods.some((period) => period.id === currentPeriodId)
+        ? currentPeriodId
+        : matchingPeriods[0]?.id || '';
+    periodSelect.disabled = matchingPeriods.length === 0;
+    document.getElementById('registrationSubmitButton').disabled = matchingPeriods.length === 0;
+    document.getElementById('registrationAvailabilityNote').textContent = matchingPeriods.length === 0
+        ? 'Không có đợt đang mở cho học kỳ của lớp này.'
+        : 'Chỉ chọn được sinh viên đã được cấp quyền trong đợt; hệ thống sẽ kiểm tra điều kiện khi ghi danh.';
+    await loadRegistrationEligibleStudents();
+}
+
+async function loadRegistrationEligibleStudents() {
+    const periodId = document.getElementById('registrationPeriodId').value;
+    const studentSelect = document.getElementById('registrationStudentId');
+    const submitButton = document.getElementById('registrationSubmitButton');
+    const selectedStudentId = studentSelect.value;
+    studentSelect.replaceChildren(new Option('Chọn sinh viên đủ điều kiện', ''));
+    studentSelect.disabled = true;
+    submitButton.disabled = true;
+    if (!periodId) {
+        document.getElementById('registrationAvailabilityNote').textContent =
+            'Chọn đợt để tải danh sách sinh viên được phép đăng ký.';
+        return;
+    }
+
+    const eligible = await apiRequest(
+        `${API_ENDPOINTS.REGISTRATION_PERIODS}/${encodeURIComponent(periodId)}/students`
+    );
+    eligible.forEach((student) => {
+        studentSelect.add(new Option(
+            `${student.studentCode} · ${student.studentName}`,
+            student.studentId
+        ));
+    });
+    studentSelect.disabled = eligible.length === 0;
+    studentSelect.value = eligible.some((student) => student.studentId === selectedStudentId)
+        ? selectedStudentId
+        : '';
+    submitButton.disabled = eligible.length === 0;
+    document.getElementById('registrationAvailabilityNote').textContent = eligible.length === 0
+        ? 'Đợt này chưa có sinh viên được cấp quyền.'
+        : `Có ${eligible.length} sinh viên đủ điều kiện trong đợt.`;
+}
+
+async function createCourseRegistration(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity() || !registrationSection) return;
+
+    const submitButton = document.getElementById('registrationSubmitButton');
+    submitButton.disabled = true;
+    try {
+        await apiRequest(API_ENDPOINTS.REGISTRATIONS, {
+            method: 'POST',
+            body: JSON.stringify({
+                registrationPeriodId: document.getElementById('registrationPeriodId').value,
+                studentId: document.getElementById('registrationStudentId').value,
+                ecourseSectionId: registrationSection.id,
+                registrationType: Number(document.getElementById('registrationType').value)
+            })
+        });
+        notify('Đã ghi danh sinh viên vào lớp học phần.');
+        registrationSection = await apiRequest(
+            `${API_ENDPOINTS.ECOURSE_SECTIONS}/${encodeURIComponent(registrationSection.id)}`
+        );
+        await showRegistrations(registrationSection);
+    } finally {
+        submitButton.disabled = !document.getElementById('registrationStudentId').value;
+    }
+}
+
 async function exportRegistrations() {
     const periodId = document.querySelector('.report-period-select')?.value;
     const sectionId = sections.length === 1 ? sections[0].id : null;
@@ -1074,6 +1482,30 @@ async function exportRegistrations() {
     const query = new URLSearchParams();
     if (periodId) query.set('periodId', periodId);
     if (sectionId) query.set('sectionId', sectionId);
+    await downloadRegistrationWorkbook(
+        query,
+        `danh-sach-ghi-danh-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        'Đã xuất tệp Excel từ API.'
+    );
+}
+
+async function exportSectionRegistrations() {
+    if (!registrationSection) {
+        notify('Không xác định được lớp học phần cần xuất danh sách.', 'warning');
+        return;
+    }
+
+    const query = new URLSearchParams({ sectionId: registrationSection.id });
+    const sectionCode = String(registrationSection.code || 'lop-hoc-phan')
+        .replace(/[^a-zA-Z0-9_-]/g, '-');
+    await downloadRegistrationWorkbook(
+        query,
+        `danh-sach-sinh-vien-${sectionCode}-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        'Đã xuất danh sách sinh viên ra Excel.'
+    );
+}
+
+async function downloadRegistrationWorkbook(query, filename, successMessage) {
     const response = await fetch(`${API_ENDPOINTS.REPORTS}/registrations/export?${query}`);
     if (!response.ok) {
         const message = await response.text();
@@ -1083,12 +1515,12 @@ async function exportRegistrations() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `danh-sach-ghi-danh-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    anchor.download = filename;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
-    notify('Đã xuất tệp Excel từ API.');
+    notify(successMessage);
 }
 
 function registrationType(type) {
@@ -1121,8 +1553,15 @@ function notify(message, type = 'success') {
         toast.setAttribute('role', 'status');
         document.body.append(toast);
     }
+    const icons = {
+        success: 'bi-check-circle-fill',
+        danger: 'bi-exclamation-triangle-fill',
+        warning: 'bi-exclamation-circle-fill',
+        info: 'bi-info-circle-fill'
+    };
+    const icon = icons[type] || 'bi-info-circle-fill';
     toast.className = `demo-toast alert alert-${type}`;
-    toast.textContent = message;
+    toast.innerHTML = `<i class="bi ${icon} fs-5 me-2"></i><span>${escapeHtml(message)}</span>`;
     toast.classList.add('show');
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => toast.classList.remove('show'), 3600);

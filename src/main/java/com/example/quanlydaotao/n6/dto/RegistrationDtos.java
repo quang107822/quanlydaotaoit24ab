@@ -5,10 +5,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public final class RegistrationDtos {
@@ -67,9 +71,21 @@ public final class RegistrationDtos {
             Integer credits,
             Integer maxCapacity,
             Integer currentEnrolled,
+            UUID lecturerId,
+            String lecturerCode,
+            String lecturerName,
             Integer status,
             Long rowVersion,
             java.util.List<SectionScheduleResponse> schedules) {
+    }
+
+    public record LecturerAssignmentRequest(@NotNull UUID lecturerId) {
+    }
+
+    public record CourseCreateRequest(
+            @NotBlank @Size(max = 100) @Pattern(regexp = "[A-Z0-9]+", message = "Mã môn học chỉ gồm chữ in hoa A-Z và số 0-9.") String code,
+            @NotBlank @Size(max = 255) String name,
+            @NotNull @DecimalMin("1") @DecimalMax("30") @Digits(integer = 2, fraction = 0) BigDecimal credits) {
     }
 
     public record SectionScheduleResponse(
@@ -173,6 +189,13 @@ public final class RegistrationDtos {
             Boolean isPaid,
             Integer status,
             LocalDateTime registeredAt) {
+    }
+
+    public record CourseRegistrationRequest(
+            @NotNull UUID registrationPeriodId,
+            @NotNull UUID studentId,
+            @NotNull UUID ecourseSectionId,
+            @NotNull @Min(1) @Max(3) Integer registrationType) {
     }
 
     public record PaymentStatusRequest(@NotNull Boolean isPaid) {

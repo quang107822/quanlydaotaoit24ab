@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.CourseRegistrationResponse;
+import com.example.quanlydaotao.n6.dto.RegistrationDtos.CourseRegistrationRequest;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.PaymentStatusRequest;
 import com.example.quanlydaotao.n6.service.CourseRegistrationQueryService;
 
@@ -24,6 +25,12 @@ public class CourseRegistrationQueryController {
 
     public CourseRegistrationQueryController(CourseRegistrationQueryService service) {
         this.service = service;
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping
+    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
+    public CourseRegistrationResponse create(@Valid @RequestBody CourseRegistrationRequest request) {
+        return service.create(request);
     }
 
     @GetMapping("/section/{sectionId}")

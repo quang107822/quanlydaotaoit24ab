@@ -1,0 +1,13 @@
+# Windows system files
+desktop.ini
+Thumbs.db
+ehthumbs.db
+*.lnk
+
+# macOS system files
+.DS_Store
+
+# Google Drive files
+*.gdoc
+*.gsheet
+*.gslides

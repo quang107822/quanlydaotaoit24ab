@@ -7,6 +7,7 @@ export const API_ENDPOINTS = {
     MANAGER_STUDENTS: `${BASE_URL}/manager-students`,
     REGISTRATIONS: `${BASE_URL}/course-registrations`,
     REPORTS: `${BASE_URL}/reports`,
+    COURSE_CATALOG: `${BASE_URL}/courses`,
     COURSES: `${BASE_URL}/lookups/courses`,
     SEMESTERS: `${BASE_URL}/lookups/semesters`,
     STUDENTS: `${BASE_URL}/lookups/students`,

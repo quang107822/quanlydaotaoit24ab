@@ -34,9 +34,6 @@ public class ManagerStudent {
     @Column(name = "is_primary", nullable = false)
     private Boolean isPrimary = false;
 
-    @Column(name = "valid_from", nullable = false)
-    private LocalDate validFrom;
-
     @Column(name = "valid_until")
     private LocalDate validUntil;
 

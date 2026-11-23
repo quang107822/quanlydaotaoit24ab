@@ -4,8 +4,10 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,6 +32,10 @@ public interface RegistrationPeriodRepository extends JpaRepository<Registration
             Pageable pageable);
 
     Optional<RegistrationPeriod> findByIdAndDeletedAtIsNull(UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from RegistrationPeriod p where p.id = :id and p.deletedAt is null")
+    Optional<RegistrationPeriod> findByIdAndDeletedAtIsNullForUpdate(@Param("id") UUID id);
 
     @Query("""
             select count(p) > 0 from RegistrationPeriod p

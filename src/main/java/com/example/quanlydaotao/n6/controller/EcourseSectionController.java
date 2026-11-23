@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.EcourseSectionRequest;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.EcourseSectionResponse;
+import com.example.quanlydaotao.n6.dto.RegistrationDtos.LecturerAssignmentRequest;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.PageResult;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.SectionStatusRequest;
 import com.example.quanlydaotao.n6.service.EcourseSectionService;
@@ -69,5 +70,12 @@ public class EcourseSectionController {
             @PathVariable UUID id,
             @Valid @RequestBody SectionStatusRequest request) {
         return service.changeStatus(id, request.status());
+    }
+
+    @PatchMapping("/{id}/lecturer")
+    public EcourseSectionResponse assignLecturer(
+            @PathVariable UUID id,
+            @Valid @RequestBody LecturerAssignmentRequest request) {
+        return service.assignLecturer(id, request.lecturerId());
     }
 }

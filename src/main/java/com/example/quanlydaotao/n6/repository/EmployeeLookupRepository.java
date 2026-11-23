@@ -12,5 +12,7 @@ public interface EmployeeLookupRepository extends JpaRepository<EmployeeLookup, 
 
     Optional<EmployeeLookup> findByIdAndDeletedAtIsNull(UUID id);
 
+    Optional<EmployeeLookup> findFirstByCodeIgnoreCaseAndDeletedAtIsNull(String code);
+
     List<EmployeeLookup> findByDeletedAtIsNullOrderByCodeAsc();
 }

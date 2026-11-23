@@ -37,6 +37,14 @@ public interface CourseRegistrationRepository extends JpaRepository<CourseRegist
     List<CourseRegistration> findByRegistrationPeriodIdAndDeletedAtIsNullOrderByRegisteredAtAsc(UUID periodId);
 
     @Query("""
+            select r from CourseRegistration r
+            where r.studentId = :studentId
+              and r.status = 1
+              and r.deletedAt is null
+            """)
+    List<CourseRegistration> findActiveByStudent(@Param("studentId") UUID studentId);
+
+    @Query("""
             select count(distinct r.studentId)
             from CourseRegistration r
             where r.registrationPeriodId = :periodId

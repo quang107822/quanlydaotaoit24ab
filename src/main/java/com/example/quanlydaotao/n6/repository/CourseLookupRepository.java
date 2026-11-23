@@ -14,6 +14,8 @@ import com.example.quanlydaotao.n6.entity.CourseLookup;
 
 public interface CourseLookupRepository extends JpaRepository<CourseLookup, UUID> {
 
+    boolean existsByCodeIgnoreCase(String code);
+
     @Query("""
             select c from CourseLookup c
             where c.deletedAt is null and (c.isActive is null or c.isActive = true)

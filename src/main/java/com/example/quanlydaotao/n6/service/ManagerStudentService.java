@@ -2,6 +2,7 @@ package com.example.quanlydaotao.n6.service;
 
 import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,6 +22,8 @@ import com.example.quanlydaotao.n6.repository.StudentLookupRepository;
 
 @Service
 public class ManagerStudentService {
+
+    private static final ZoneId BUSINESS_TIME_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final ManagerStudentRepository managerRepository;
     private final StudentLookupRepository studentRepository;
@@ -47,11 +50,12 @@ public class ManagerStudentService {
         StudentLookup student = studentRepository.findByIdForUpdate(request.studentId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sinh viên."));
         EmployeeLookup manager = findManager(request.managerId());
-        if (request.validFrom() == null
-                || (request.validUntil() != null && request.validUntil().isBefore(request.validFrom()))) {
+        LocalDate today = LocalDate.now(BUSINESS_TIME_ZONE);
+        if (request.validFrom() == null || !request.validFrom().equals(today)
+                || (request.validUntil() != null && request.validUntil().isBefore(today))) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Thời gian kết thúc phải bằng hoặc sau thời gian bắt đầu.");
+                    "Phân công mới có hiệu lực từ hôm nay; ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
         }
         boolean primary = Boolean.TRUE.equals(request.isPrimary());
         if (primary && request.roleType() != 1) {
@@ -59,7 +63,10 @@ public class ManagerStudentService {
         }
 
         for (ManagerStudent existing : managerRepository.findByStudentIdAndDeletedAtIsNull(student.getId())) {
-            if (!overlaps(request.validFrom(), request.validUntil(), existing.getValidFrom(), existing.getValidUntil())) {
+            LocalDate existingStart = existing.getCreatedAt() == null
+                    ? null
+                    : existing.getCreatedAt().toLocalDate();
+            if (!overlaps(today, request.validUntil(), existingStart, existing.getValidUntil())) {
                 continue;
             }
             if (existing.getManagerId().equals(manager.getId())
@@ -80,7 +87,7 @@ public class ManagerStudentService {
         assignment.setManagerId(manager.getId());
         assignment.setRoleType(request.roleType());
         assignment.setIsPrimary(primary);
-        assignment.setValidFrom(request.validFrom());
+        assignment.setCreatedAt(LocalDateTime.now(BUSINESS_TIME_ZONE));
         assignment.setValidUntil(request.validUntil());
         return toResponse(managerRepository.save(assignment));
     }
@@ -106,7 +113,7 @@ public class ManagerStudentService {
                 manager.getFullName(),
                 assignment.getRoleType(),
                 assignment.getIsPrimary(),
-                assignment.getValidFrom(),
+                assignment.getCreatedAt() == null ? null : assignment.getCreatedAt().toLocalDate(),
                 assignment.getValidUntil());
     }
 

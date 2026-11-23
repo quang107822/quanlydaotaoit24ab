@@ -3,6 +3,7 @@ package com.example.quanlydaotao.n6.service;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -21,6 +22,8 @@ import com.example.quanlydaotao.n6.dto.RegistrationDtos.SectionScheduleResponse;
 import com.example.quanlydaotao.n6.entity.CourseLookup;
 import com.example.quanlydaotao.n6.entity.CourseRegistration;
 import com.example.quanlydaotao.n6.entity.EcourseSection;
+import com.example.quanlydaotao.n6.entity.EmployeeLookup;
+import com.example.quanlydaotao.n6.repository.EmployeeLookupRepository;
 import com.example.quanlydaotao.n6.repository.CourseLookupRepository;
 import com.example.quanlydaotao.n6.repository.CourseRegistrationRepository;
 import com.example.quanlydaotao.n6.repository.EcourseSectionRepository;
@@ -36,18 +39,21 @@ public class EcourseSectionService {
     private final SemesterLookupRepository semesterRepository;
     private final CourseRegistrationRepository registrationRepository;
     private final SectionScheduleRepository scheduleRepository;
+    private final EmployeeLookupRepository employeeRepository;
 
     public EcourseSectionService(
             EcourseSectionRepository sectionRepository,
             CourseLookupRepository courseRepository,
             SemesterLookupRepository semesterRepository,
             CourseRegistrationRepository registrationRepository,
-            SectionScheduleRepository scheduleRepository) {
+            SectionScheduleRepository scheduleRepository,
+            EmployeeLookupRepository employeeRepository) {
         this.sectionRepository = sectionRepository;
         this.courseRepository = courseRepository;
         this.semesterRepository = semesterRepository;
         this.registrationRepository = registrationRepository;
         this.scheduleRepository = scheduleRepository;
+        this.employeeRepository = employeeRepository;
     }
 
     @Transactional(readOnly = true)
@@ -123,6 +129,16 @@ public class EcourseSectionService {
         return toResponse(sectionRepository.save(section));
     }
 
+    @Transactional
+    public EcourseSectionResponse assignLecturer(UUID id, UUID lecturerId) {
+        EcourseSection section = sectionRepository.findActiveByIdForUpdate(id)
+                .orElseThrow(() -> notFound("Không tìm thấy lớp học phần."));
+        employeeRepository.findByIdAndDeletedAtIsNull(lecturerId)
+                .orElseThrow(() -> notFound("Không tìm thấy giảng viên hoặc giảng viên đã ngừng hoạt động."));
+        section.setLecturerId(lecturerId);
+        return toResponse(sectionRepository.save(section));
+    }
+
     private void validate(EcourseSectionRequest request) {
         if (request.maxCapacity() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sĩ số tối đa phải lớn hơn 0.");
@@ -180,6 +196,22 @@ public class EcourseSectionService {
         String semesterName = semesterRepository.findById(section.getSemesterId())
                 .map(semester -> semester.getName())
                 .orElse(null);
+        UUID lecturerId = section.getLecturerId();
+        if (lecturerId == null) {
+            Set<String> scheduledLecturerCodes = schedules.stream()
+                    .map(SectionScheduleResponse::lecturerCode)
+                    .filter(code -> code != null && !code.isBlank())
+                    .collect(Collectors.toSet());
+            if (scheduledLecturerCodes.size() == 1) {
+                lecturerId = employeeRepository
+                        .findFirstByCodeIgnoreCaseAndDeletedAtIsNull(scheduledLecturerCodes.iterator().next())
+                        .map(EmployeeLookup::getId)
+                        .orElse(null);
+            }
+        }
+        EmployeeLookup lecturer = lecturerId == null
+                ? null
+                : employeeRepository.findByIdAndDeletedAtIsNull(lecturerId).orElse(null);
         return new EcourseSectionResponse(
                 section.getId(),
                 section.getCourseId(),
@@ -191,6 +223,9 @@ public class EcourseSectionService {
                 section.getCredits(),
                 section.getMaxCapacity(),
                 section.getCurrentEnrolled(),
+                lecturerId,
+                lecturer == null ? null : lecturer.getCode(),
+                lecturer == null ? null : lecturer.getFullName(),
                 section.getStatus(),
                 section.getRowVersion(),
                 schedules);

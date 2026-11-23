@@ -33,6 +33,9 @@ public class EcourseSection {
     @Column(name = "semester_id", nullable = false)
     private UUID semesterId;
 
+    @Column(name = "lecturer_id")
+    private UUID lecturerId;
+
     @Column(nullable = false, length = 50)
     private String code;
 
