@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lớp đã đăng ký | School Manager</title>
+<style>
+  :root{--bg:#f4f6fb;--side:#2d3441;--primary:#0284c7;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--ok:#16a34a;--warn:#b45309;--danger:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+  .side{width:250px;background:var(--side);color:#cbd5e1;padding:20px 14px;flex-shrink:0}
+  .brand{font-size:20px;font-weight:700;color:#fff;margin:0 8px 24px}
+  .side h6{margin:18px 8px 8px;font-size:12px;letter-spacing:.08em;color:#94a3b8;text-transform:uppercase}
+  .side a{display:block;padding:11px 14px;margin:2px 0;border-radius:10px;color:#cbd5e1;text-decoration:none}
+  .side a:hover{background:rgba(255,255,255,.08)}
+  .side a.active{background:var(--primary);color:#fff;font-weight:600}
+  .side a.muted{opacity:.45;pointer-events:none}
+  .main{flex:1;min-width:0}
+  .top{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:14px 28px}
+  .top .who{display:flex;gap:14px;align-items:center;font-weight:600}
+  .btn{border:1px solid #cbd5e1;color:#475569;background:#fff;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+  .btn:hover{background:#f1f5f9}
+  .wrap{padding:28px}
+  h1{margin:0 0 4px;font-size:28px}
+  h2{margin:0;font-size:20px}
+  .sub{color:var(--muted);margin-bottom:22px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card small{color:var(--muted)}
+  .card b{display:block;font-size:30px;margin-top:6px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:24px}
+  .panel .head{padding:16px 20px;border-bottom:1px solid var(--line)}
+  .tools{display:flex;flex-wrap:wrap;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .tools input,.tools select{border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;font:inherit;min-width:220px}
+  table{width:100%;border-collapse:collapse}
+  th{background:#f8fafc;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:12px 16px}
+  td{padding:14px 16px;border-top:1px solid var(--line);vertical-align:middle}
+  .code{background:#e0f2fe;color:var(--primary);padding:4px 10px;border-radius:8px;font-weight:700}
+  .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+  .badge.ok{background:#dcfce7;color:var(--ok)}
+  .badge.warn{background:#fef3c7;color:var(--warn)}
+  .tag{background:#f1f5f9;color:#475569;border-radius:8px;padding:3px 9px;font-size:13px}
+  .muted{color:var(--muted)}
+  .empty,.err{padding:36px;text-align:center;color:var(--muted)}
+  .err{color:var(--danger)}
+  .week{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:10px;padding:16px;overflow-x:auto}
+  .day{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px}
+  .day h4{margin:0 0 8px;font-size:13px;color:#475569}
+  .slot{background:#e0f2fe;border-radius:8px;padding:8px;margin-bottom:6px;font-size:13px}
+  .slot b{display:block}
+  .unplaced{padding:0 20px 18px}
+  .unplaced .tag{display:inline-block;margin:4px 6px 0 0}
+  @media(max-width:860px){.side{display:none}.wrap{padding:16px}.top{padding:12px 16px}}
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="brand">School Manager</div>
+  <h6>Cổng sinh viên</h6>
+  <a href="/student/">Tổng quan</a>
+  <h6>Học tập</h6>
+  <a href="/student/enrollments.html" class="active">Lớp đã đăng ký</a>
+  <a class="muted">Điểm số</a>
+</aside>
+
+<div class="main">
+  <div class="top">
+    <strong>Cổng Sinh viên</strong>
+    <div class="who"><span id="who"></span><button class="btn" id="logout">Đăng xuất</button></div>
+  </div>
+  <div class="wrap">
+    <h1>Lớp đã đăng ký</h1>
+    <div class="sub">Các lớp học phần bạn đã ghi danh, giảng viên phụ trách và tình trạng học phí.</div>
+
+    <div class="cards">
+      <div class="card"><small>Số lớp đã đăng ký</small><b id="statClasses">0</b></div>
+      <div class="card"><small>Tổng số tín chỉ</small><b id="statCredits">0</b></div>
+      <div class="card"><small>Lớp chưa nộp học phí</small><b id="statUnpaid">0</b></div>
+    </div>
+
+    <div class="panel">
+      <div class="tools">
+        <input id="q" placeholder="Tìm mã lớp, tên môn...">
+        <select id="sem"><option value="">Tất cả học kỳ</option></select>
+      </div>
+      <div id="list"><div class="empty">Đang tải...</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="head"><h2>Thời khóa biểu</h2></div>
+      <div id="week"></div>
+      <div class="unplaced" id="unplaced"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items = [];
+
+async function api(url) {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+  if (res.status === 401) { location.href = '/login'; throw new Error('Chưa đăng nhập'); }
+  if (!res.ok) {
+    let msg = 'Có lỗi xảy ra (' + res.status + ').';
+    try { const j = await res.json(); if (j.message) msg = j.message; } catch (e) {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+async function loadMe() {
+  try {
+    const me = await api('/api/student/me');
+    $('#who').textContent = me.fullName || me.name || me.email || '';
+  } catch (e) { /* không chặn trang */ }
+}
+
+async function load() {
+  try {
+    const data = await api('/api/student/enrollments');
+    items = data.items || [];
+    buildSemesters();
+    render();
+  } catch (e) {
+    $('#list').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+  }
+}
+
+function buildSemesters() {
+  const seen = new Map();
+  items.forEach(i => { if (i.semesterId) seen.set(i.semesterId, i.semesterName || i.semesterId); });
+  $('#sem').innerHTML = '<option value="">Tất cả học kỳ</option>' +
+    [...seen].map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join('');
+}
+
+function fmtDate(v) {
+  if (!v) return '';
+  const d = new Date(v);
+  return isNaN(d) ? '' : d.toLocaleDateString('vi-VN');
+}
+
+function filtered() {
+  const kw = $('#q').value.trim().toLowerCase();
+  const sem = $('#sem').value;
+  return items.filter(i =>
+    (!sem || i.semesterId === sem) &&
+    (!kw || [i.sectionCode, i.courseCode, i.courseName].some(v => String(v || '').toLowerCase().includes(kw))));
+}
+
+function render() {
+  const rows = filtered();
+  $('#statClasses').textContent = rows.length;
+  $('#statCredits').textContent = rows.reduce((t, i) => t + (i.credits || 0), 0);
+  $('#statUnpaid').textContent = rows.filter(i => !i.paid).length;
+
+  if (!items.length) {
+    $('#list').innerHTML = '<div class="empty">Bạn chưa đăng ký lớp nào.</div>';
+  } else if (!rows.length) {
+    $('#list').innerHTML = '<div class="empty">Không có lớp phù hợp.</div>';
+  } else {
+    $('#list').innerHTML = '<table><thead><tr><th>Mã lớp</th><th>Môn học</th><th>Tín chỉ</th><th>Học kỳ</th><th>Giảng viên</th><th>Lịch học</th><th>Đăng ký</th><th>Học phí</th></tr></thead><tbody>' +
+      rows.map(i => {
+        const lecturer = i.lecturerName
+          ? esc(i.lecturerName) + '<div class="muted" style="font-size:13px">' + esc(i.lecturerCode) + '</div>'
+          : '<span class="muted">Chưa phân công</span>';
+        const sched = (i.schedules && i.schedules.length)
+          ? i.schedules.map(x => esc(x.text)).join('<br>') : '<span class="muted">Chưa có lịch</span>';
+        return '<tr>' +
+          '<td><span class="code">' + esc(i.sectionCode) + '</span></td>' +
+          '<td><b>' + esc(i.courseName) + '</b><div class="muted" style="font-size:13px">' + esc(i.courseCode) + '</div></td>' +
+          '<td>' + esc(i.credits) + '</td>' +
+          '<td>' + esc(i.semesterName || '') + '</td>' +
+          '<td>' + lecturer + '</td>' +
+          '<td>' + sched + '</td>' +
+          '<td>' + esc(fmtDate(i.registeredAt)) + '<div><span class="tag">' + esc(i.registrationTypeLabel) + '</span></div></td>' +
+          '<td><span class="badge ' + (i.paid ? 'ok' : 'warn') + '">' + esc(i.paymentStatus) + '</span></td>' +
+          '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+  renderWeek(rows);
+}
+
+function renderWeek(rows) {
+  const names = { 2:'Thứ 2', 3:'Thứ 3', 4:'Thứ 4', 5:'Thứ 5', 6:'Thứ 6', 7:'Thứ 7', 8:'Chủ nhật' };
+  const byDay = {};
+  const unplaced = [];
+  rows.forEach(i => {
+    if (!i.schedules || !i.schedules.length) { unplaced.push(i); return; }
+    i.schedules.forEach(s => {
+      const d = s.dayOfWeek;
+      (byDay[d] = byDay[d] || []).push({ i, s });
+    });
+  });
+
+  if (rows.length && unplaced.length === rows.length) {
+    $('#week').innerHTML = '<div class="empty">Các lớp của bạn chưa được xếp lịch.</div>';
+  } else if (!rows.length) {
+    $('#week').innerHTML = '<div class="empty">Chưa có lớp để hiển thị.</div>';
+  } else {
+    $('#week').innerHTML = '<div class="week">' + Object.keys(names).map(d =>
+      '<div class="day"><h4>' + names[d] + '</h4>' +
+      (byDay[d] || []).sort((a, b) => (a.s.startPeriod || 0) - (b.s.startPeriod || 0)).map(x =>
+        '<div class="slot"><b>' + esc(x.i.courseName) + '</b>Tiết ' + esc(x.s.startPeriod) + '-' + esc(x.s.endPeriod) +
+        '<br>' + esc(x.i.sectionCode) + '</div>').join('') +
+      '</div>').join('') + '</div>';
+  }
+
+  $('#unplaced').innerHTML = unplaced.length
+    ? '<div class="muted" style="margin-bottom:4px">Chưa xếp lịch:</div>' +
+      unplaced.map(i => '<span class="tag">' + esc(i.sectionCode) + ' · ' + esc(i.courseName) + '</span>').join('')
+    : '';
+}
+
+$('#q').addEventListener('input', render);
+$('#sem').addEventListener('change', render);
+$('#logout').addEventListener('click', async () => {
+  try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+  location.href = '/login';
+});
+
+loadMe();
+load();
+</script>
+</body>
+</html>
