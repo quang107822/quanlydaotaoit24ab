@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lớp phụ trách | School Manager</title>
+<style>
+  :root{--bg:#f4f6fb;--side:#2d3441;--primary:#2563eb;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--ok:#16a34a;--warn:#d97706;--danger:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+  .side{width:250px;background:var(--side);color:#cbd5e1;padding:20px 14px;flex-shrink:0}
+  .brand{font-size:20px;font-weight:700;color:#fff;margin:0 8px 24px}
+  .side h6{margin:18px 8px 8px;font-size:12px;letter-spacing:.08em;color:#94a3b8;text-transform:uppercase}
+  .side a{display:block;padding:11px 14px;margin:2px 0;border-radius:10px;color:#cbd5e1;text-decoration:none}
+  .side a:hover{background:rgba(255,255,255,.08)}
+  .side a.active{background:var(--primary);color:#fff;font-weight:600}
+  .side a.muted{opacity:.45;pointer-events:none}
+  .main{flex:1;min-width:0}
+  .top{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:14px 28px}
+  .top .who{display:flex;gap:14px;align-items:center;font-weight:600}
+  .btn{border:1px solid var(--primary);color:var(--primary);background:#fff;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+  .btn:hover{background:#eff6ff}
+  .btn.solid{background:var(--primary);color:#fff}
+  .btn.ok{border-color:var(--ok);color:var(--ok)}
+  .btn.ok:hover{background:#f0fdf4}
+  .btn.out{border-color:#cbd5e1;color:#475569}
+  .wrap{padding:28px}
+  h1{margin:0 0 4px;font-size:28px}
+  .sub{color:var(--muted);margin-bottom:22px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card small{color:var(--muted)}
+  .card b{display:block;font-size:30px;margin-top:6px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .tools{display:flex;flex-wrap:wrap;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .tools input,.tools select{border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;font:inherit;min-width:220px}
+  table{width:100%;border-collapse:collapse}
+  th{background:#f8fafc;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:12px 16px}
+  td{padding:14px 16px;border-top:1px solid var(--line);vertical-align:middle}
+  .code{background:#eff6ff;color:var(--primary);padding:4px 10px;border-radius:8px;font-weight:700}
+  .bar{height:6px;border-radius:6px;background:#e5e7eb;margin-top:6px;overflow:hidden;min-width:110px}
+  .bar i{display:block;height:100%;background:var(--primary)}
+  .bar i.full{background:var(--danger)}
+  .empty,.err{padding:36px;text-align:center;color:var(--muted)}
+  .err{color:var(--danger)}
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:16px;width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column}
+  .modal header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px;border-bottom:1px solid var(--line)}
+  .modal header h2{margin:0;font-size:20px}
+  .modal .body{overflow:auto;padding:0 8px 8px}
+  .x{border:0;background:none;font-size:26px;cursor:pointer;color:#64748b;line-height:1}
+  @media(max-width:860px){.side{display:none}.wrap{padding:16px}.top{padding:12px 16px}}
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="brand">School Manager</div>
+  <h6>Cổng giảng viên</h6>
+  <a href="/lecturer/">Tổng quan</a>
+  <h6>Giảng dạy</h6>
+  <a href="/lecturer/sections.html" class="active">Lớp phụ trách</a>
+  <a class="muted">Lịch giảng dạy</a>
+  <a class="muted">Nhập điểm</a>
+</aside>
+
+<div class="main">
+  <div class="top">
+    <strong>Cổng Giảng viên</strong>
+    <div class="who"><span id="who"></span><button class="btn out" id="logout">Đăng xuất</button></div>
+  </div>
+  <div class="wrap">
+    <h1>Lớp phụ trách</h1>
+    <div class="sub">Các lớp học phần được phân công cho bạn và danh sách sinh viên ghi danh.</div>
+
+    <div class="cards">
+      <div class="card"><small>Số lớp đang hiển thị</small><b id="statSections">0</b></div>
+      <div class="card"><small>Tổng sinh viên ghi danh</small><b id="statStudents">0</b></div>
+    </div>
+
+    <div class="panel">
+      <div class="tools">
+        <input id="q" placeholder="Tìm mã lớp, tên môn...">
+        <select id="sem"><option value="">Tất cả học kỳ</option></select>
+      </div>
+      <div id="list"><div class="empty">Đang tải...</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <header>
+      <div><h2 id="mTitle"></h2><div class="sub" id="mSub" style="margin:4px 0 0"></div></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <button class="btn ok" id="exportBtn">Xuất danh sách</button>
+        <button class="x" id="closeBtn" aria-label="Đóng">&times;</button>
+      </div>
+    </header>
+    <div class="body" id="mBody"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sections = [];
+let current = null; // lớp đang mở trong khung sinh viên
+
+async function api(url) {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+  if (res.status === 401) { location.href = '/login'; throw new Error('Chưa đăng nhập'); }
+  if (!res.ok) {
+    let msg = 'Có lỗi xảy ra (' + res.status + ').';
+    try { const j = await res.json(); if (j.message) msg = j.message; } catch (e) {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+async function loadMe() {
+  try {
+    const me = await api('/api/lecturer/me');
+    $('#who').textContent = me.fullName || me.name || me.email || '';
+  } catch (e) { /* không chặn trang nếu không lấy được tên */ }
+}
+
+async function loadSections() {
+  try {
+    sections = await api('/api/lecturer/sections');
+    buildSemesters();
+    render();
+  } catch (e) {
+    $('#list').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+  }
+}
+
+function buildSemesters() {
+  const seen = new Map();
+  sections.forEach(s => { if (s.semesterId) seen.set(s.semesterId, s.semesterName || s.semesterId); });
+  const sel = $('#sem');
+  sel.innerHTML = '<option value="">Tất cả học kỳ</option>' +
+    [...seen].map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join('');
+}
+
+function render() {
+  const kw = $('#q').value.trim().toLowerCase();
+  const sem = $('#sem').value;
+  const rows = sections.filter(s =>
+    (!sem || s.semesterId === sem) &&
+    (!kw || [s.code, s.courseCode, s.courseName].some(v => String(v || '').toLowerCase().includes(kw))));
+
+  $('#statSections').textContent = rows.length;
+  $('#statStudents').textContent = rows.reduce((t, s) => t + (s.enrolled || 0), 0);
+
+  if (!sections.length) { $('#list').innerHTML = '<div class="empty">Bạn chưa được phân công lớp nào.</div>'; return; }
+  if (!rows.length) { $('#list').innerHTML = '<div class="empty">Không có lớp phù hợp.</div>'; return; }
+
+  $('#list').innerHTML = '<table><thead><tr><th>Mã lớp</th><th>Môn học</th><th>Tín chỉ</th><th>Học kỳ</th><th>Sĩ số</th><th>Lịch học</th><th></th></tr></thead><tbody>' +
+    rows.map(s => {
+      const cap = s.capacity || 0, en = s.enrolled || 0;
+      const pct = cap ? Math.min(100, Math.round(en * 100 / cap)) : 0;
+      const sched = (s.schedules && s.schedules.length)
+        ? s.schedules.map(x => esc(x.text)).join('<br>') : '<span style="color:var(--muted)">Chưa có lịch</span>';
+      return '<tr>' +
+        '<td><span class="code">' + esc(s.code) + '</span></td>' +
+        '<td><b>' + esc(s.courseName) + '</b><div style="color:var(--muted);font-size:13px">' + esc(s.courseCode) + '</div></td>' +
+        '<td>' + esc(s.credits) + '</td>' +
+        '<td>' + esc(s.semesterName || '') + '</td>' +
+        '<td>' + en + ' / ' + cap + '<div class="bar"><i class="' + (cap && en >= cap ? 'full' : '') + '" style="width:' + pct + '%"></i></div></td>' +
+        '<td>' + sched + '</td>' +
+        '<td><button class="btn" data-open="' + esc(s.id) + '">Xem sinh viên</button></td>' +
+        '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
+async function openStudents(id) {
+  const s = sections.find(x => x.id === id);
+  current = s;
+  $('#mTitle').textContent = 'Sinh viên · ' + (s ? s.code : '');
+  $('#mSub').textContent = s ? s.courseName : '';
+  $('#mBody').innerHTML = '<div class="empty">Đang tải...</div>';
+  $('#overlay').classList.add('show');
+  try {
+    const data = await api('/api/lecturer/sections/' + encodeURIComponent(id) + '/students');
+    if (!data.students.length) { $('#mBody').innerHTML = '<div class="empty">Lớp chưa có sinh viên ghi danh.</div>'; return; }
+    $('#mBody').innerHTML = '<table><thead><tr><th>STT</th><th>Mã sinh viên</th><th>Họ và tên</th></tr></thead><tbody>' +
+      data.students.map((st, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(st.code) + '</b></td><td>' + esc(st.fullName) + '</td></tr>').join('') +
+      '</tbody></table>';
+  } catch (e) {
+    $('#mBody').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+  }
+}
+
+async function exportExcel() {
+  if (!current) return;
+  try {
+    const res = await fetch('/api/lecturer/sections/' + encodeURIComponent(current.id) + '/students/export', { credentials: 'same-origin' });
+    if (res.status === 401) { location.href = '/login'; return; }
+    if (!res.ok) throw new Error('Không xuất được file (' + res.status + ').');
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'danh-sach-' + current.code + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  } catch (e) { alert(e.message); }
+}
+
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('[data-open]');
+  if (b) openStudents(b.dataset.open);
+});
+$('#q').addEventListener('input', render);
+$('#sem').addEventListener('change', render);
+$('#exportBtn').addEventListener('click', exportExcel);
+$('#closeBtn').addEventListener('click', () => $('#overlay').classList.remove('show'));
+$('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') e.target.classList.remove('show'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#overlay').classList.remove('show'); });
+$('#logout').addEventListener('click', async () => {
+  try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+  location.href = '/login';
+});
+
+loadMe();
+loadSections();
+</script>
+</body>
+</html>
