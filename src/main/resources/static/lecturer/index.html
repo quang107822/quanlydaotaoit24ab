@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cổng Giảng viên | School Manager</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+    <link rel="stylesheet" href="/adminlte/css/adminlte.css" />
+    <link rel="stylesheet" href="/assets/css/student.css" />
+</head>
+<body class="layout-fixed sidebar-expand-lg sidebar-open bg-body-tertiary">
+<div class="app-wrapper">
+    <nav class="app-header navbar navbar-expand bg-body">
+        <div class="container-fluid">
+            <ul class="navbar-nav">
+                <li class="nav-item"><a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Thu gọn menu"><i class="bi bi-list"></i></a></li>
+                <li class="nav-item d-none d-md-block"><span class="nav-link fw-semibold">Cổng Giảng viên</span></li>
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item me-2"><span class="system-context"><i class="bi bi-briefcase"></i> School Manager</span></li>
+                <li class="nav-item ms-3 dropdown">
+                    <button class="profile-chip border-0 bg-transparent dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span id="userAvatar" class="profile-avatar">GV</span>
+                        <span id="userName" class="d-none d-md-inline">Giảng viên</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li class="px-3 py-2 border-bottom">
+                            <div class="fw-semibold small" id="dropdownUserName">Giảng viên</div>
+                            <div class="text-body-secondary small" id="dropdownUserEmail">—</div>
+                        </li>
+                        <li>
+                            <button id="logoutButton" class="dropdown-item text-danger d-flex align-items-center gap-2 py-2" type="button">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Đăng xuất</span>
+                            </button>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+        <div class="sidebar-brand">
+            <a href="#overview" class="brand-link" data-screen="overview">
+                <img src="/adminlte/assets/img/AdminLTELogo.png" alt="" class="brand-image opacity-75 shadow" />
+                <span class="brand-text fw-light">School Manager</span>
+            </a>
+        </div>
+        <div class="sidebar-wrapper">
+            <nav class="mt-2">
+                <ul class="nav sidebar-menu flex-column" role="navigation" data-accordion="false">
+                    <li class="nav-header">CỔNG GIẢNG VIÊN</li>
+                    <li class="nav-item"><a href="#overview" class="nav-link active" data-screen="overview"><i class="nav-icon bi bi-grid-1x2"></i><p>Tổng quan</p></a></li>
+                    <li class="nav-header">GIẢNG DẠY</li>
+                    <li class="nav-item"><a href="#sections" class="nav-link" data-screen="sections"><i class="nav-icon bi bi-collection"></i><p>Lớp phụ trách</p></a></li>
+                    <li class="nav-item"><a href="#schedule" class="nav-link" data-screen="schedule"><i class="nav-icon bi bi-calendar2-week"></i><p>Lịch giảng dạy</p></a></li>
+                    <li class="nav-item"><a href="#grading" class="nav-link" data-screen="grading"><i class="nav-icon bi bi-pencil-square"></i><p>Nhập điểm</p></a></li>
+                    <li class="nav-header">CÁ NHÂN</li>
+                    <li class="nav-item"><a href="#profile" class="nav-link" data-screen="profile"><i class="nav-icon bi bi-person-vcard"></i><p>Thông tin cá nhân</p></a></li>
+                </ul>
+            </nav>
+        </div>
+    </aside>
+
+    <main class="app-main">
+        <div class="app-content">
+            <div class="container-fluid">
+                <section id="screen-overview" class="module-screen active">
+                    <div class="screen-heading">
+                        <div>
+                            <div class="breadcrumb-line">Trang chủ <i class="bi bi-chevron-right"></i> Tổng quan</div>
+                            <h1>Tổng quan giảng dạy</h1>
+                            <p>Theo dõi lớp học phần phụ trách và các nghiệp vụ giảng dạy.</p>
+                        </div>
+                        <span class="period-chip"><i class="bi bi-person-badge"></i> <span id="overviewCodeChip">Mã GV: —</span></span>
+                    </div>
+                    <div class="welcome-panel mb-4">
+                        <div>
+                            <span class="welcome-eyebrow">CỔNG GIẢNG VIÊN</span>
+                            <h2 id="welcomeHeading">Xin chào, Giảng viên</h2>
+                            <p id="welcomeSubtext">Đang tải thông tin hồ sơ từ hệ thống...</p>
+                        </div>
+                        <div class="welcome-period">
+                            <i class="bi bi-collection"></i>
+                            <span>Lớp học phần phụ trách</span>
+                            <strong id="overviewSectionCount">0</strong>
+                            <small id="overviewEmail">—</small>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="card workflow-card h-100"><div class="card-body">
+                                <h5 class="card-title mb-2"><i class="bi bi-collection text-primary me-2"></i>Lớp phụ trách</h5>
+                                <p class="text-body-secondary small mb-3">Xem danh sách lớp học phần được phân công và danh sách sinh viên.</p>
+                                <button class="btn btn-outline-primary btn-sm" data-go="sections">Mở chức năng</button>
+                            </div></div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card workflow-card h-100"><div class="card-body">
+                                <h5 class="card-title mb-2"><i class="bi bi-calendar2-week text-success me-2"></i>Lịch giảng dạy</h5>
+                                <p class="text-body-secondary small mb-3">Tra cứu thời khóa biểu giảng dạy theo tuần và phòng học.</p>
+                                <button class="btn btn-outline-primary btn-sm" data-go="schedule">Mở chức năng</button>
+                            </div></div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card workflow-card h-100"><div class="card-body">
+                                <h5 class="card-title mb-2"><i class="bi bi-pencil-square text-warning me-2"></i>Nhập điểm</h5>
+                                <p class="text-body-secondary small mb-3">Cập nhật điểm thành phần và điểm tổng kết cho sinh viên.</p>
+                                <button class="btn btn-outline-primary btn-sm" data-go="grading">Mở chức năng</button>
+                            </div></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="screen-sections" class="module-screen" hidden>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Lớp phụ trách</div><h1>Lớp phụ trách</h1></div></div>
+                    <div class="card workflow-card"><div class="card-body text-center py-5">
+                        <i class="bi bi-collection fs-1 text-primary mb-3 d-block"></i>
+                        <h5>Chức năng đang phát triển</h5>
+                        <p class="text-body-secondary mb-0">Danh sách lớp học phần phụ trách sẽ được hiển thị chi tiết ở giai đoạn tiếp theo.</p>
+                    </div></div>
+                </section>
+
+                <section id="screen-schedule" class="module-screen" hidden>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Lịch giảng dạy</div><h1>Lịch giảng dạy</h1></div></div>
+                    <div class="card workflow-card"><div class="card-body text-center py-5">
+                        <i class="bi bi-calendar2-week fs-1 text-primary mb-3 d-block"></i>
+                        <h5>Chức năng đang phát triển</h5>
+                        <p class="text-body-secondary mb-0">Lịch giảng dạy theo học kỳ sẽ được tích hợp ở giai đoạn tiếp theo.</p>
+                    </div></div>
+                </section>
+
+                <section id="screen-grading" class="module-screen" hidden>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Nhập điểm</div><h1>Nhập điểm học phần</h1></div></div>
+                    <div class="card workflow-card"><div class="card-body text-center py-5">
+                        <i class="bi bi-pencil-square fs-1 text-primary mb-3 d-block"></i>
+                        <h5>Chức năng đang phát triển</h5>
+                        <p class="text-body-secondary mb-0">Biểu mẫu nhập điểm cho giảng viên sẽ được bổ sung ở giai đoạn tiếp theo.</p>
+                    </div></div>
+                </section>
+
+                <section id="screen-profile" class="module-screen" hidden>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Thông tin cá nhân</div><h1>Thông tin cá nhân</h1></div></div>
+                    <div class="card workflow-card">
+                        <div class="card-body">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-3 text-body-secondary">Họ và tên</dt>
+                                <dd class="col-sm-9 fw-semibold" id="profileFullName">—</dd>
+                                <dt class="col-sm-3 text-body-secondary">Mã giảng viên</dt>
+                                <dd class="col-sm-9" id="profileEmployeeCode">—</dd>
+                                <dt class="col-sm-3 text-body-secondary">Email đăng nhập</dt>
+                                <dd class="col-sm-9" id="profileEmail">—</dd>
+                                <dt class="col-sm-3 text-body-secondary">Số lớp phụ trách</dt>
+                                <dd class="col-sm-9" id="profileSectionCount">0</dd>
+                                <dt class="col-sm-3 text-body-secondary">Vai trò</dt>
+                                <dd class="col-sm-9"><span class="badge text-bg-primary">Giảng viên (LECTURER)</span></dd>
+                            </dl>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script src="/adminlte/js/adminlte.js"></script>
+<script>
+    function showScreen(screenId) {
+        const targetId = `screen-${screenId}`;
+        document.querySelectorAll('.module-screen').forEach(section => {
+            const active = section.id === targetId;
+            section.hidden = !active;
+            section.classList.toggle('active', active);
+        });
+        document.querySelectorAll('.sidebar-menu .nav-link[data-screen]').forEach(link => {
+            link.classList.toggle('active', link.dataset.screen === screenId);
+        });
+    }
+
+    document.querySelectorAll('[data-screen]').forEach(el => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            const screen = el.dataset.screen;
+            window.location.hash = screen;
+            showScreen(screen);
+        });
+    });
+
+    document.querySelectorAll('[data-go]').forEach(el => {
+        el.addEventListener('click', () => {
+            const screen = el.dataset.go;
+            window.location.hash = screen;
+            showScreen(screen);
+        });
+    });
+
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+        try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+        } finally {
+            window.location.href = '/login';
+        }
+    });
+
+    async function loadLecturerProfile() {
+        const res = await fetch('/api/lecturer/me');
+        if (res.status === 401 || res.status === 403) {
+            window.location.href = '/login';
+            return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        const displayName = data.employeeName || data.fullName || 'Giảng viên';
+        const initials = displayName.trim().split(/\s+/).slice(-2).map(p => p.charAt(0).toUpperCase()).join('') || 'GV';
+
+        document.getElementById('userName').textContent = displayName;
+        document.getElementById('userAvatar').textContent = initials;
+        document.getElementById('dropdownUserName').textContent = displayName;
+        document.getElementById('dropdownUserEmail').textContent = data.email || '—';
+        document.getElementById('welcomeHeading').textContent = `Xin chào, ${displayName}`;
+        document.getElementById('welcomeSubtext').textContent = data.employeeCode
+            ? `Mã giảng viên: ${data.employeeCode} — Đang phụ trách ${data.assignedSectionCount ?? 0} lớp học phần.`
+            : 'Tài khoản giảng viên đã sẵn sàng sử dụng.';
+        document.getElementById('overviewCodeChip').textContent = `Mã GV: ${data.employeeCode || 'Chưa liên kết'}`;
+        document.getElementById('overviewSectionCount').textContent = String(data.assignedSectionCount ?? 0);
+        document.getElementById('overviewEmail').textContent = data.email || '—';
+
+        document.getElementById('profileFullName').textContent = displayName;
+        document.getElementById('profileEmployeeCode').textContent = data.employeeCode || 'Chưa liên kết';
+        document.getElementById('profileEmail').textContent = data.email || '—';
+        document.getElementById('profileSectionCount').textContent = String(data.assignedSectionCount ?? 0);
+    }
+
+    const initialScreen = window.location.hash.slice(1) || 'overview';
+    showScreen(document.getElementById(`screen-${initialScreen}`) ? initialScreen : 'overview');
+    loadLecturerProfile();
+</script>
+</body>
+</html>

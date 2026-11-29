@@ -47,4 +47,8 @@ public interface EcourseSectionRepository extends JpaRepository<EcourseSection, 
             UUID id);
 
     List<EcourseSection> findByDeletedAtIsNullAndSemesterIdOrderByCode(UUID semesterId);
+
+    Optional<EcourseSection> findFirstByLecturerIdIsNotNullAndDeletedAtIsNullOrderByCreatedAtAsc();
+
+    long countByLecturerIdAndDeletedAtIsNull(UUID lecturerId);
 }

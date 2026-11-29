@@ -63,6 +63,7 @@ import org.springframework.test.context.ActiveProfiles;
 import com.example.quanlydaotao.n6.QuanlydaotaoApplication;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(classes = QuanlydaotaoApplication.class)
@@ -181,6 +182,7 @@ class QuanlydaotaoApplicationTests {
 				""";
 
 		mockMvc.perform(post("/api/v1/courses")
+				.with(SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(request))
 				.andExpect(status().isCreated())
@@ -189,6 +191,7 @@ class QuanlydaotaoApplicationTests {
 				.andExpect(jsonPath("$.credits").value(3));
 
 		mockMvc.perform(post("/api/v1/courses")
+				.with(SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(request))
 				.andExpect(status().isConflict());
@@ -201,6 +204,7 @@ class QuanlydaotaoApplicationTests {
 		UUID lecturerId = UUID.fromString("86f04d4e-40f2-4ed1-b861-7a13c6a9c002");
 
 		mockMvc.perform(patch("/api/v1/ecourse-sections/{id}/lecturer", section.getId())
+				.with(SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 						{"lecturerId":"%s"}
@@ -364,6 +368,7 @@ class QuanlydaotaoApplicationTests {
 		String request = registrationPeriodJson("Đợt tín chỉ sai", start, start.plusDays(1), 12, 5);
 
 		mockMvc.perform(post("/api/v1/registration-periods")
+				.with(SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(request))
 				.andExpect(status().isBadRequest())
@@ -377,6 +382,7 @@ class QuanlydaotaoApplicationTests {
 		String validRequest = registrationPeriodJson("Đợt tín chỉ hợp lệ", start, start.plusDays(1), 0, 5);
 
 		mockMvc.perform(post("/api/v1/registration-periods")
+				.with(SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(validRequest))
 				.andExpect(status().isCreated())
@@ -389,6 +395,7 @@ class QuanlydaotaoApplicationTests {
 				0,
 				5);
 		mockMvc.perform(post("/api/v1/registration-periods")
+				.with(SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(overlappingRequest))
 				.andExpect(status().isConflict())

@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập | School Manager</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+    <style>
+        :root {
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-soft: rgba(37, 99, 235, 0.1);
+            --bg-page: #f4f7fb;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top left, #e0ecff 0%, var(--bg-page) 48%, #eef2ff 100%);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 450px;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04);
+            padding: 34px 30px 28px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .brand-logo {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: var(--accent);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin: 0 auto 14px;
+            box-shadow: 0 10px 22px var(--accent-soft);
+            transition: background-color 0.25s ease, transform 0.25s ease;
+        }
+
+        .login-title {
+            text-align: center;
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin: 0 0 4px;
+            letter-spacing: -0.02em;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.96rem;
+            margin: 0 0 22px;
+            min-height: 22px;
+        }
+
+        /* Thanh chọn vai trò */
+        .role-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 5px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+        }
+
+        .role-tab {
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 600;
+            padding: 9px 6px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .role-tab:hover {
+            color: var(--text-main);
+        }
+
+        .role-tab.active {
+            background: #ffffff;
+            color: var(--accent);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.92rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #1e293b;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            color: #94a3b8;
+            font-size: 1.05rem;
+            pointer-events: none;
+        }
+
+        .form-input {
+            width: 100%;
+            height: 46px;
+            padding: 10px 42px 10px 42px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.98rem;
+            color: var(--text-main);
+            background: #ffffff;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            border: 0;
+            background: transparent;
+            color: #94a3b8;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+        }
+
+        .toggle-password:hover {
+            color: var(--text-main);
+            background: #f1f5f9;
+        }
+
+        .error-alert {
+            display: none;
+            align-items: flex-start;
+            gap: 8px;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+        }
+
+        .error-alert.show {
+            display: flex;
+        }
+
+        .btn-submit {
+            width: 100%;
+            height: 48px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
+            box-shadow: 0 8px 18px var(--accent-soft);
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-submit:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.72;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+
+        .btn-submit.loading .spinner {
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .demo-divider {
+            border-top: 1px solid #e2e8f0;
+            margin: 22px 0 16px;
+        }
+
+        .demo-heading {
+            text-align: center;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            margin: 0 0 12px;
+        }
+
+        .demo-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .demo-btn {
+            border: 1.5px solid var(--border-color);
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .demo-btn-full {
+            grid-column: 1 / -1;
+        }
+
+        .demo-btn-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .demo-btn-email {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .demo-btn:hover {
+            border-color: var(--accent);
+            background: #f8fafc;
+        }
+
+        .demo-btn.selected {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .demo-btn i {
+            font-size: 1rem;
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 26px 18px 22px;
+                border-radius: 20px;
+            }
+            .demo-list {
+                grid-template-columns: 1fr;
+            }
+            .role-tab {
+                font-size: 0.8rem;
+                padding: 8px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="login-card">
+    <div id="brandLogo" class="brand-logo" aria-hidden="true">
+        <i id="brandIcon" class="bi bi-shield-check"></i>
+    </div>
+    <h1 class="login-title">Đăng nhập tài khoản</h1>
+    <p id="loginSubtitle" class="login-subtitle">Chào mừng bạn trở lại với hệ thống School Manager</p>
+
+    <div class="role-tabs" role="tablist" aria-label="Chọn vai trò đăng nhập">
+        <button type="button" class="role-tab active" data-role="ADMIN" role="tab" aria-selected="true">
+            <i class="bi bi-building-gear"></i>
+            <span>Phòng đào tạo</span>
+        </button>
+        <button type="button" class="role-tab" data-role="LECTURER" role="tab" aria-selected="false">
+            <i class="bi bi-mortarboard"></i>
+            <span>Giảng viên</span>
+        </button>
+        <button type="button" class="role-tab" data-role="STUDENT" role="tab" aria-selected="false">
+            <i class="bi bi-person"></i>
+            <span>Sinh viên</span>
+        </button>
+    </div>
+
+    <form id="loginForm" novalidate>
+        <div class="form-group">
+            <label for="emailInput" class="form-label">Địa chỉ Email</label>
+            <div class="input-wrapper">
+                <i class="bi bi-envelope input-icon"></i>
+                <input
+                    id="emailInput"
+                    name="email"
+                    type="email"
+                    class="form-input"
+                    placeholder="name@school.edu.vn"
+                    autocomplete="email"
+                    required />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="passwordInput" class="form-label">Mật khẩu</label>
+            <div class="input-wrapper">
+                <i class="bi bi-lock input-icon"></i>
+                <input
+                    id="passwordInput"
+                    name="password"
+                    type="password"
+                    class="form-input"
+                    placeholder="Nhập mật khẩu"
+                    autocomplete="current-password"
+                    required />
+                <button type="button" id="togglePasswordBtn" class="toggle-password" aria-label="Hiện mật khẩu">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="errorAlert" class="error-alert" role="alert">
+            <i class="bi bi-exclamation-circle-fill mt-1"></i>
+            <span id="errorMessage"></span>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="submitBtnText">Đăng nhập ngay</span>
+        </button>
+    </form>
+
+    <div class="demo-divider"></div>
+    <p class="demo-heading">Tài khoản mẫu để kiểm thử nhanh:</p>
+    <div class="demo-list">
+        <button type="button" class="demo-btn demo-btn-full" data-demo-role="ADMIN">
+            <span class="demo-btn-left">
+                <i class="bi bi-shield-check text-primary"></i>
+                <span>Phòng đào tạo (Quản trị viên)</span>
+            </span>
+            <span class="demo-btn-email">admin@school.edu.vn</span>
+        </button>
+        <button type="button" class="demo-btn" data-demo-role="LECTURER">
+            <span class="demo-btn-left">
+                <i class="bi bi-mortarboard"></i>
+                <span>Giảng viên</span>
+            </span>
+        </button>
+        <button type="button" class="demo-btn" data-demo-role="STUDENT">
+            <span class="demo-btn-left">
+                <i class="bi bi-person"></i>
+                <span>Sinh viên</span>
+            </span>
+        </button>
+    </div>
+</main>
+
+<script>
+    const ROLE_CONFIG = {
+        ADMIN: {
+            icon: 'bi-shield-check',
+            subtitle: 'Cổng quản lý đào tạo — School Manager',
+            accent: '#2563eb',
+            accentHover: '#1d4ed8',
+            accentSoft: 'rgba(37, 99, 235, 0.12)',
+            demoEmail: 'admin@school.edu.vn',
+            demoPass: 'Admin@123'
+        },
+        LECTURER: {
+            icon: 'bi-mortarboard',
+            subtitle: 'Cổng giảng viên — Theo dõi lớp và giảng dạy',
+            accent: '#4f46e5',
+            accentHover: '#4338ca',
+            accentSoft: 'rgba(79, 70, 229, 0.12)',
+            demoEmail: 'teacher@school.edu.vn',
+            demoPass: 'Teacher@123'
+        },
+        STUDENT: {
+            icon: 'bi-person-badge',
+            subtitle: 'Cổng sinh viên — Đăng ký học phần và học tập',
+            accent: '#0284c7',
+            accentHover: '#0369a1',
+            accentSoft: 'rgba(2, 132, 199, 0.12)',
+            demoEmail: 'student@school.edu.vn',
+            demoPass: 'Student@123'
+        }
+    };
+
+    let selectedRole = 'ADMIN';
+
+    const root = document.documentElement;
+    const brandIcon = document.getElementById('brandIcon');
+    const loginSubtitle = document.getElementById('loginSubtitle');
+    const emailInput = document.getElementById('emailInput');
+    const passwordInput = document.getElementById('passwordInput');
+    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    const errorAlert = document.getElementById('errorAlert');
+    const errorMessage = document.getElementById('errorMessage');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitBtnText = document.getElementById('submitBtnText');
+    const loginForm = document.getElementById('loginForm');
+
+    function applyRoleTheme(role) {
+        selectedRole = role;
+        const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.ADMIN;
+        root.style.setProperty('--accent', cfg.accent);
+        root.style.setProperty('--accent-hover', cfg.accentHover);
+        root.style.setProperty('--accent-soft', cfg.accentSoft);
+        brandIcon.className = `bi ${cfg.icon}`;
+        loginSubtitle.textContent = cfg.subtitle;
+
+        document.querySelectorAll('.role-tab').forEach(tab => {
+            const active = tab.dataset.role === role;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', String(active));
+        });
+    }
+
+    function showError(msg) {
+        errorMessage.textContent = msg;
+        errorAlert.classList.add('show');
+    }
+
+    function hideError() {
+        errorAlert.classList.remove('show');
+        errorMessage.textContent = '';
+    }
+
+    function setLoading(isLoading) {
+        submitBtn.disabled = isLoading;
+        submitBtn.classList.toggle('loading', isLoading);
+        submitBtnText.textContent = isLoading ? 'Đang đăng nhập...' : 'Đăng nhập ngay';
+    }
+
+    document.querySelectorAll('.role-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            hideError();
+            applyRoleTheme(tab.dataset.role);
+        });
+    });
+
+    document.querySelectorAll('[data-demo-role]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const role = btn.dataset.demoRole;
+            const cfg = ROLE_CONFIG[role];
+            if (!cfg) return;
+            hideError();
+            applyRoleTheme(role);
+            emailInput.value = cfg.demoEmail;
+            passwordInput.value = cfg.demoPass;
+
+            document.querySelectorAll('[data-demo-role]').forEach(item => {
+                item.classList.toggle('selected', item === btn);
+            });
+        });
+    });
+
+    togglePasswordBtn.addEventListener('click', () => {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        togglePasswordBtn.innerHTML = isHidden ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+        togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    });
+
+    loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        hideError();
+
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!email || !password) {
+            showError('Vui lòng nhập đầy đủ địa chỉ email và mật khẩu.');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, role: selectedRole })
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                showError(data.detail || data.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại.');
+                setLoading(false);
+                return;
+            }
+
+            window.location.href = data.redirectUrl || '/#sections';
+        } catch (err) {
+            showError('Không thể kết nối tới máy chủ. Vui lòng thử lại.');
+            setLoading(false);
+        }
+    });
+
+    // Kiểm tra nếu đã đăng nhập sẵn thì chuyển thẳng về cổng tương ứng
+    fetch('/api/auth/me')
+        .then(res => res.ok ? res.json() : null)
+        .then(user => {
+            if (user && user.redirectUrl) {
+                window.location.replace(user.redirectUrl);
+            }
+        })
+        .catch(() => {});
+
+    applyRoleTheme('ADMIN');
+</script>
+</body>
+</html>

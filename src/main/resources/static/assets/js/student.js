@@ -117,9 +117,52 @@ document.addEventListener('DOMContentLoaded', () => {
     managerAssignModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('managerAssignModal'));
     registrationsDrawer = window.bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('registrationsDrawer'));
     initBackToTop();
+    initUserSession();
     bindEvents();
     initializeFromApi();
 });
+
+async function initUserSession() {
+    const logoutBtn = document.getElementById('logoutButton');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+            } finally {
+                window.location.href = '/login';
+            }
+        });
+    }
+
+    try {
+        const res = await fetch('/api/auth/me');
+        if (res.status === 401) {
+            window.location.href = '/login';
+            return;
+        }
+        if (!res.ok) return;
+        const user = await res.json();
+        const name = user.fullName || 'Quản trị viên';
+        const initials = name
+            .trim()
+            .split(/\s+/)
+            .slice(-2)
+            .map((part) => part.charAt(0).toUpperCase())
+            .join('') || 'AD';
+
+        const nameEl = document.getElementById('currentUserName');
+        const avatarEl = document.getElementById('currentUserAvatar');
+        const dropdownNameEl = document.getElementById('dropdownUserName');
+        const dropdownEmailEl = document.getElementById('dropdownUserEmail');
+
+        if (nameEl) nameEl.textContent = name;
+        if (avatarEl) avatarEl.textContent = initials;
+        if (dropdownNameEl) dropdownNameEl.textContent = name;
+        if (dropdownEmailEl) dropdownEmailEl.textContent = user.email || '';
+    } catch {
+        // Bỏ qua nếu lỗi mạng tạm thời
+    }
+}
 
 async function initializeFromApi() {
     clearPreviewContent();

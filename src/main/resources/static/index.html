@@ -22,7 +22,24 @@
             <ul class="navbar-nav ms-auto align-items-center">
                 <li class="nav-item me-2"><span class="system-context"><i class="bi bi-building"></i> Hệ thống quản lý đào tạo</span></li>
                 <li class="nav-item"><button class="btn btn-light btn-sm rounded-circle" aria-label="Thông báo"><i class="bi bi-bell"></i></button></li>
-                <li class="nav-item ms-3"><div class="profile-chip"><span class="profile-avatar">AD</span><span class="d-none d-md-inline">Quản trị viên</span><i class="bi bi-chevron-down small"></i></div></li>
+                <li class="nav-item ms-3 dropdown">
+                    <button class="profile-chip border-0 bg-transparent dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span id="currentUserAvatar" class="profile-avatar">AD</span>
+                        <span id="currentUserName" class="d-none d-md-inline">Quản trị viên</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li class="px-3 py-2 border-bottom">
+                            <div class="fw-semibold small" id="dropdownUserName">Quản trị viên</div>
+                            <div class="text-body-secondary small" id="dropdownUserEmail">—</div>
+                        </li>
+                        <li>
+                            <button id="logoutButton" class="dropdown-item text-danger d-flex align-items-center gap-2 py-2" type="button">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Đăng xuất</span>
+                            </button>
+                        </li>
+                    </ul>
+                </li>
             </ul>
         </div>
     </nav>
