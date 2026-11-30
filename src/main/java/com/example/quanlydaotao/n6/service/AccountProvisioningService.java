@@ -118,7 +118,7 @@ public class AccountProvisioningService {
             u.setFullName(c.fullName() == null || c.fullName().isBlank() ? c.code() : c.fullName());
             u.setRole(role);
             u.setEnabled(true);
-            u.setMustChangePassword(true);
+            u.setMustChangePassword(false);
             if (role == Role.LECTURER) {
                 u.setEmployeeId(c.id());
             } else {

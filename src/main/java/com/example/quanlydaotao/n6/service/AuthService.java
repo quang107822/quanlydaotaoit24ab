@@ -158,9 +158,7 @@ public class AuthService {
                     .orElse(null);
         }
 
-        String redirectUrl = principal.isMustChangePassword()
-                ? "/change-password"
-                : resolveRedirectUrl(principal.getRole());
+        String redirectUrl = resolveRedirectUrl(principal.getRole());
 
         return new UserProfileResponse(
                 principal.getId(),

@@ -16,27 +16,18 @@ public class PageRouteController {
     @GetMapping("/login")
     public String loginPage(@AuthenticationPrincipal AppUserPrincipal principal) {
         if (principal != null) {
-            String target = principal.isMustChangePassword()
-                    ? "/change-password"
-                    : AuthService.resolveRedirectUrl(principal.getRole());
-            return "redirect:" + target;
+            return "redirect:" + AuthService.resolveRedirectUrl(principal.getRole());
         }
         return "forward:/login.html";
     }
 
     @GetMapping({"/student", "/student/"})
-    public String studentPortal(@AuthenticationPrincipal AppUserPrincipal principal) {
-        if (principal != null && principal.isMustChangePassword()) {
-            return "redirect:/change-password";
-        }
+    public String studentPortal() {
         return "forward:/student/index.html";
     }
 
     @GetMapping({"/lecturer", "/lecturer/"})
-    public String lecturerPortal(@AuthenticationPrincipal AppUserPrincipal principal) {
-        if (principal != null && principal.isMustChangePassword()) {
-            return "redirect:/change-password";
-        }
+    public String lecturerPortal() {
         return "forward:/lecturer/index.html";
     }
 }
