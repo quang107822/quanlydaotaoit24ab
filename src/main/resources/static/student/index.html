@@ -8,6 +8,16 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
     <link rel="stylesheet" href="/adminlte/css/adminlte.css" />
     <link rel="stylesheet" href="/assets/css/student.css" />
+    <style>
+        .tt-table { table-layout: fixed; width: 100%; }
+        .tt-table th, .tt-table td { border: 1px solid var(--bs-border-color, #dee2e6); padding: .5rem; text-align: center; vertical-align: middle; }
+        .tt-table th.pcol, .tt-table td.pcol { width: 70px; background: var(--bs-tertiary-bg, #f8f9fa); font-weight: 600; white-space: nowrap; }
+        .tt-table th:not(.pcol), .tt-table td:not(.pcol) { width: calc((100% - 70px) / 7); }
+        .tt-table td.tt-filled { background: #fef3c7 !important; border-left: 4px solid #f59e0b !important; color: #1f2937; vertical-align: middle; padding: 6px 4px; }
+        .tt-slot { padding: 4px 8px; max-width: 92%; margin: 0 auto; font-size: .85rem; line-height: 1.35; color: #1f2937; text-align: center; word-break: break-word; overflow-wrap: anywhere; position: relative; z-index: 1; }
+        .tt-slot + .tt-slot { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(245, 158, 11, .45); }
+        .tt-unplaced-tag { display: inline-block; background: #fef3c7; border-left: 3px solid #f59e0b; color: #1f2937; padding: 4px 10px; border-radius: .375rem; font-size: .85rem; margin: 0 .35rem .35rem 0; }
+    </style>
 </head>
 <body class="layout-fixed sidebar-expand-lg sidebar-open bg-body-tertiary">
 <div class="app-wrapper">
@@ -115,30 +125,66 @@
                 </section>
 
                 <section id="screen-register" class="module-screen" hidden>
-                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng sinh viên <i class="bi bi-chevron-right"></i> Đăng ký học phần</div><h1>Đăng ký học phần</h1></div></div>
-                    <div class="card workflow-card"><div class="card-body text-center py-5">
-                        <i class="bi bi-tools fs-1 text-primary mb-3 d-block"></i>
-                        <h5>Chức năng đang phát triển</h5>
-                        <p class="text-body-secondary mb-0">Phân hệ đăng ký học phần cho sinh viên sẽ được hoàn thiện ở giai đoạn tiếp theo.</p>
-                    </div></div>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng sinh viên <i class="bi bi-chevron-right"></i> Đăng ký học phần</div><h1>Đăng ký học phần</h1><p>Đăng ký học phần đang mở theo đợt và theo dõi các lớp đã ghi danh.</p></div></div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-4"><div class="card workflow-card"><div class="card-body"><div class="text-body-secondary small">Số lớp đã đăng ký</div><div class="fs-2 fw-bold mt-1" id="statClasses">0</div></div></div></div>
+                        <div class="col-sm-4"><div class="card workflow-card"><div class="card-body"><div class="text-body-secondary small">Tổng số tín chỉ</div><div class="fs-2 fw-bold mt-1" id="statCredits">0</div></div></div></div>
+                        <div class="col-sm-4"><div class="card workflow-card"><div class="card-body"><div class="text-body-secondary small">Lớp chưa nộp học phí</div><div class="fs-2 fw-bold mt-1" id="statUnpaid">0</div></div></div></div>
+                    </div>
+
+                    <div class="card workflow-card mb-4" id="regPanel">
+                        <div class="card-header bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold">Lớp học phần đang mở</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary" id="periodInfo"></div>
+                        </div>
+                        <div class="card-header bg-transparent py-3">
+                            <div class="row g-2">
+                                <div class="col-md-5"><input id="regQ" class="form-control" placeholder="Tìm mã lớp, mã/tên môn..." /></div>
+                                <div class="col-md-4"><select id="regSem" class="form-select"><option value="">Tất cả học kỳ</option></select></div>
+                            </div>
+                        </div>
+                        <div id="regMsgWrap" class="px-3 pt-3" hidden><div id="regMsg" class="alert mb-0" role="alert"></div></div>
+                        <div class="card-body p-0" id="regList"><div class="text-center text-body-secondary py-5">Đang tải...</div></div>
+                    </div>
+
+                    <div class="card workflow-card">
+                        <div class="card-header bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold">Lớp đã đăng ký</span>
+                            <div class="d-flex align-items-center gap-2">
+                                <input id="q" class="form-control form-control-sm" style="width:210px" placeholder="Tìm mã lớp, tên môn..." />
+                                <select id="sem" class="form-select form-select-sm" style="width:185px"><option value="">Tất cả học kỳ</option></select>
+                            </div>
+                        </div>
+                        <div class="card-body p-0" id="list"><div class="text-center text-body-secondary py-5">Đang tải...</div></div>
+                    </div>
                 </section>
 
                 <section id="screen-schedule" class="module-screen" hidden>
-                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng sinh viên <i class="bi bi-chevron-right"></i> Thời khóa biểu</div><h1>Thời khóa biểu</h1></div></div>
-                    <div class="card workflow-card"><div class="card-body text-center py-5">
-                        <i class="bi bi-calendar3 fs-1 text-primary mb-3 d-block"></i>
-                        <h5>Chức năng đang phát triển</h5>
-                        <p class="text-body-secondary mb-0">Lịch học theo tuần của sinh viên sẽ được tích hợp ở giai đoạn tiếp theo.</p>
-                    </div></div>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng sinh viên <i class="bi bi-chevron-right"></i> Thời khóa biểu</div><h1>Thời khóa biểu</h1><p>Lịch học các lớp học phần đã ghi danh (Thứ 2 – Chủ nhật, Tiết 1 – 15).</p></div></div>
+                    <div class="card workflow-card">
+                        <div class="card-header bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold">Thời khóa biểu theo tuần</span>
+                            <select id="schedSem" class="form-select w-auto" style="min-width:220px"><option value="">Tất cả học kỳ</option></select>
+                        </div>
+                        <div class="card-body p-0" id="week"><div class="text-center text-body-secondary py-5">Đang tải...</div></div>
+                        <div class="card-footer bg-transparent" id="unplaced" hidden></div>
+                    </div>
                 </section>
 
                 <section id="screen-grades" class="module-screen" hidden>
-                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng sinh viên <i class="bi bi-chevron-right"></i> Điểm số</div><h1>Kết quả học tập</h1></div></div>
-                    <div class="card workflow-card"><div class="card-body text-center py-5">
-                        <i class="bi bi-award fs-1 text-primary mb-3 d-block"></i>
-                        <h5>Chức năng đang phát triển</h5>
-                        <p class="text-body-secondary mb-0">Bảng điểm chi tiết theo học kỳ sẽ được cập nhật ở giai đoạn tiếp theo.</p>
-                    </div></div>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng sinh viên <i class="bi bi-chevron-right"></i> Điểm số</div><h1>Kết quả học tập</h1><p>Điểm thành phần, điểm tổng kết, quy đổi hệ 4 và GPA học kỳ của bạn.</p></div></div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-4"><div class="card workflow-card"><div class="card-body"><div class="text-body-secondary small">GPA học kỳ</div><div class="fs-2 fw-bold mt-1" id="statGpa">—</div></div></div></div>
+                        <div class="col-sm-4"><div class="card workflow-card"><div class="card-body"><div class="text-body-secondary small">Tổng tín chỉ đã có điểm</div><div class="fs-2 fw-bold mt-1" id="statGradedCredits">0</div></div></div></div>
+                        <div class="col-sm-4"><div class="card workflow-card"><div class="card-body"><div class="text-body-secondary small">Tổng tín chỉ đã đăng ký</div><div class="fs-2 fw-bold mt-1" id="statTotalCredits">0</div></div></div></div>
+                    </div>
+                    <div class="card workflow-card">
+                        <div class="card-header bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold">Bảng điểm học phần</span>
+                            <select id="gradeSem" class="form-select w-auto" style="min-width:220px"><option value="">Tất cả học kỳ</option></select>
+                        </div>
+                        <div class="card-body p-0" id="gradeList"><div class="text-center text-body-secondary py-5">Đang tải...</div></div>
+                    </div>
                 </section>
 
                 <section id="screen-profile" class="module-screen" hidden>
@@ -230,28 +276,411 @@
         document.getElementById('profileEmail').textContent = data.email || '—';
     }
 
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let items = [];
+    let openSections = [];
+    let openPeriods = [];
+    const knownSemesters = new Map();
+    let regDebounce = null;
+
+    async function api(url) {
+        const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        if (res.status === 401 || res.status === 403) { window.location.href = '/login'; throw new Error('Chưa đăng nhập'); }
+        if (!res.ok) {
+            let msg = 'Có lỗi xảy ra (' + res.status + ').';
+            try { const j = await res.json(); if (j.message) msg = j.message; } catch (e) {}
+            throw new Error(msg);
+        }
+        return res.json();
+    }
+
+    function fmtDate(v) {
+        if (!v) return '';
+        const d = new Date(v);
+        return isNaN(d) ? '' : d.toLocaleDateString('vi-VN');
+    }
+
+    function fmtDateTime(v) {
+        if (!v) return '';
+        const d = new Date(v);
+        return isNaN(d) ? String(v) : d.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function showRegMsg(text, ok) {
+        const wrap = document.getElementById('regMsgWrap');
+        const el = document.getElementById('regMsg');
+        if (!text) { wrap.hidden = true; el.textContent = ''; return; }
+        wrap.hidden = false;
+        el.textContent = text;
+        el.className = 'alert mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
+    }
+
+    function syncSemesters() {
+        const seen = new Map();
+        items.forEach(i => {
+            if (i.semesterId) {
+                seen.set(String(i.semesterId), i.semesterName || i.semesterId);
+                knownSemesters.set(String(i.semesterId), i.semesterName || i.semesterId);
+            }
+        });
+        openPeriods.forEach(p => { if (p.semesterId) knownSemesters.set(String(p.semesterId), p.semesterName || p.semesterId); });
+        openSections.forEach(s => { if (s.semesterId) knownSemesters.set(String(s.semesterId), s.semesterName || s.semesterId); });
+
+        const semSel = document.getElementById('sem');
+        const schedSel = document.getElementById('schedSem');
+        const curSem = semSel.value;
+        const opts = '<option value="">Tất cả học kỳ</option>' +
+            [...seen].map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join('');
+        semSel.innerHTML = opts;
+        schedSel.innerHTML = opts;
+        if (curSem && seen.has(curSem)) { semSel.value = curSem; schedSel.value = curSem; }
+
+        const regSel = document.getElementById('regSem');
+        const curReg = regSel.value;
+        regSel.innerHTML = '<option value="">Tất cả học kỳ</option>' +
+            [...knownSemesters].map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join('');
+        if (curReg && knownSemesters.has(curReg)) regSel.value = curReg;
+    }
+
+    async function loadEnrollments() {
+        try {
+            const data = await api('/api/student/enrollments');
+            items = data.items || [];
+            syncSemesters();
+            renderEnrollments();
+            renderSchedule();
+        } catch (e) {
+            const err = '<div class="text-center text-danger py-5">' + esc(e.message) + '</div>';
+            document.getElementById('list').innerHTML = err;
+            document.getElementById('week').innerHTML = err;
+        }
+    }
+
+    function renderEnrollments() {
+        const kw = document.getElementById('q').value.trim().toLowerCase();
+        const sem = document.getElementById('sem').value;
+        const rows = items.filter(i =>
+            (!sem || String(i.semesterId) === sem) &&
+            (!kw || [i.sectionCode, i.courseCode, i.courseName].some(v => String(v || '').toLowerCase().includes(kw))));
+
+        document.getElementById('statClasses').textContent = rows.length;
+        document.getElementById('statCredits').textContent = rows.reduce((t, i) => t + (i.credits || 0), 0);
+        document.getElementById('statUnpaid').textContent = rows.filter(i => !i.paid).length;
+
+        const listEl = document.getElementById('list');
+        if (!items.length) { listEl.innerHTML = '<div class="text-center text-body-secondary py-5">Bạn chưa đăng ký lớp nào.</div>'; return; }
+        if (!rows.length) { listEl.innerHTML = '<div class="text-center text-body-secondary py-5">Không có lớp phù hợp.</div>'; return; }
+
+        listEl.innerHTML = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr>' +
+            '<th>Mã lớp</th><th>Môn học</th><th>Tín chỉ</th><th>Học kỳ</th><th>Giảng viên</th><th>Lịch học</th><th>Đăng ký</th><th>Học phí</th>' +
+            '</tr></thead><tbody>' +
+            rows.map(i => {
+                const lecturer = i.lecturerName
+                    ? esc(i.lecturerName) + '<div class="text-body-secondary small">' + esc(i.lecturerCode) + '</div>'
+                    : '<span class="text-body-secondary">Chưa phân công</span>';
+                const sched = (i.schedules && i.schedules.length)
+                    ? i.schedules.map(x => esc(x.text)).join('<br>') : '<span class="text-body-secondary">Chưa có lịch</span>';
+                return '<tr>' +
+                    '<td><span class="badge text-bg-primary">' + esc(i.sectionCode) + '</span></td>' +
+                    '<td><div class="fw-semibold">' + esc(i.courseName) + '</div><div class="text-body-secondary small">' + esc(i.courseCode) + '</div></td>' +
+                    '<td>' + esc(i.credits) + '</td>' +
+                    '<td>' + esc(i.semesterName || '') + '</td>' +
+                    '<td>' + lecturer + '</td>' +
+                    '<td class="small">' + sched + '</td>' +
+                    '<td>' + esc(fmtDate(i.registeredAt)) + '<div><span class="badge text-bg-light border">' + esc(i.registrationTypeLabel) + '</span></div></td>' +
+                    '<td><span class="badge ' + (i.paid ? 'text-bg-success' : 'text-bg-warning') + '">' + esc(i.paymentStatus) + '</span></td>' +
+                    '</tr>';
+            }).join('') + '</tbody></table></div>';
+    }
+
+    async function loadOpenSections() {
+        const kw = document.getElementById('regQ').value.trim();
+        const sem = document.getElementById('regSem').value;
+        const url = '/api/student/open-sections?semesterId=' + encodeURIComponent(sem) + '&keyword=' + encodeURIComponent(kw);
+        try {
+            const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            if (!res.ok) {
+                let msg = 'Không tải được dữ liệu, vui lòng thử lại.';
+                try { const j = await res.json(); if (j.message) msg = j.message; } catch (e) {}
+                document.getElementById('regList').innerHTML = '<div class="text-center text-danger py-5">' + esc(msg) + '</div>';
+                return;
+            }
+            const data = await res.json();
+            openPeriods = data.periods || [];
+            openSections = data.sections || [];
+            syncSemesters();
+            renderOpenSections();
+        } catch (e) {
+            document.getElementById('regList').innerHTML = '<div class="text-center text-danger py-5">Không tải được dữ liệu, vui lòng thử lại.</div>';
+        }
+    }
+
+    function renderOpenSections() {
+        const info = document.getElementById('periodInfo');
+        const regList = document.getElementById('regList');
+        if (!openPeriods.length) {
+            info.innerHTML = '';
+            regList.innerHTML = '<div class="text-center text-body-secondary py-5">Hiện chưa có đợt đăng ký nào dành cho bạn</div>';
+            return;
+        }
+        info.innerHTML = openPeriods.map(p => {
+            const range = [fmtDateTime(p.startTime), fmtDateTime(p.endTime)].filter(Boolean).join(' – ');
+            return '<span>Đợt: <b class="text-body">' + esc(p.name || '') + '</b></span>' +
+                (range ? '<span>Hạn: <b class="text-body">' + esc(range) + '</b></span>' : '') +
+                '<span class="badge text-bg-light border">Tín chỉ: <b>' + esc(p.registeredCredits ?? 0) + '/' + esc(p.creditLimit ?? 0) + '</b></span>';
+        }).join(' ');
+
+        if (!openSections.length) {
+            const hasFilter = document.getElementById('regQ').value.trim() || document.getElementById('regSem').value;
+            regList.innerHTML = '<div class="text-center text-body-secondary py-5">' +
+                (hasFilter ? 'Không có lớp học phần phù hợp.' : 'Hiện chưa có đợt đăng ký nào dành cho bạn') + '</div>';
+            return;
+        }
+
+        regList.innerHTML = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr>' +
+            '<th>Mã lớp</th><th>Môn học</th><th>Tín chỉ</th><th>Giảng viên</th><th>Lịch học</th><th>Sĩ số</th><th>Thao tác</th>' +
+            '</tr></thead><tbody>' +
+            openSections.map(s => {
+                const lecturer = s.lecturerName ? esc(s.lecturerName) : '<span class="text-body-secondary">Chưa phân công</span>';
+                const sched = (s.schedules && s.schedules.length)
+                    ? s.schedules.map(x => esc(x.label)).join('<br>') : '<span class="text-body-secondary">Chưa có lịch</span>';
+                let action = '<span class="text-body-secondary">—</span>';
+                if (s.registered) {
+                    action = '<button class="btn btn-outline-danger btn-sm" data-action="drop" data-reg-id="' + esc(s.registrationId) + '" data-code="' + esc(s.code) + '">Hủy</button>';
+                } else if (s.canRegister) {
+                    action = '<button class="btn btn-primary btn-sm" data-action="register" data-sec-id="' + esc(s.id) + '" data-code="' + esc(s.code) + '">Đăng ký</button>';
+                } else if (s.full) {
+                    action = '<span class="badge text-bg-warning">Đã đầy</span>';
+                }
+                return '<tr>' +
+                    '<td><span class="badge text-bg-primary">' + esc(s.code) + '</span></td>' +
+                    '<td><div class="fw-semibold">' + esc(s.courseName) + '</div><div class="text-body-secondary small">' + esc(s.courseCode) + (s.semesterName ? ' · ' + esc(s.semesterName) : '') + '</div></td>' +
+                    '<td>' + esc(s.credits) + '</td>' +
+                    '<td>' + lecturer + '</td>' +
+                    '<td class="small">' + sched + '</td>' +
+                    '<td>' + esc(s.enrolled ?? 0) + '/' + esc(s.capacity ?? 0) + '</td>' +
+                    '<td>' + action + '</td>' +
+                    '</tr>';
+            }).join('') + '</tbody></table></div>';
+    }
+
+    function renderSchedule() {
+        const sem = document.getElementById('schedSem').value;
+        const rows = items.filter(i => !sem || String(i.semesterId) === sem);
+        const days = [
+            { d: 2, label: 'Thứ 2' }, { d: 3, label: 'Thứ 3' }, { d: 4, label: 'Thứ 4' },
+            { d: 5, label: 'Thứ 5' }, { d: 6, label: 'Thứ 6' }, { d: 7, label: 'Thứ 7' }, { d: 8, label: 'Chủ nhật' }
+        ];
+        const unplaced = [];
+        const entries = [];
+        rows.forEach(i => {
+            const valid = (i.schedules || []).filter(s => s.dayOfWeek >= 2 && s.dayOfWeek <= 8 && s.startPeriod != null);
+            if (!valid.length) { unplaced.push(i); return; }
+            valid.forEach(s => {
+                const sp = Math.max(1, Math.min(15, Number(s.startPeriod)));
+                const ep = Math.max(sp, Math.min(15, Number(s.endPeriod ?? sp)));
+                entries.push({ i, day: Number(s.dayOfWeek), sp, ep });
+            });
+        });
+
+        const weekEl = document.getElementById('week');
+        if (!entries.length) {
+            weekEl.innerHTML = '<div class="text-center text-body-secondary py-5">Chưa có lịch học</div>';
+        } else {
+            const skip = new Set();
+            let html = '<div class="table-responsive"><table class="table table-bordered tt-table mb-0"><thead><tr><th class="pcol">Tiết</th>' +
+                days.map(x => '<th>' + x.label + '</th>').join('') + '</tr></thead><tbody>';
+            for (let p = 1; p <= 15; p++) {
+                html += '<tr><td class="pcol">Tiết ' + p + '</td>';
+                for (const { d } of days) {
+                    const key = d + ':' + p;
+                    if (skip.has(key)) continue;
+                    const here = entries.filter(e => e.day === d && e.sp <= p && e.ep >= p);
+                    if (!here.length) { html += '<td></td>'; continue; }
+                    const single = here.length === 1 ? here[0] : null;
+                    const canSpan = single && single.sp === p && single.ep > single.sp &&
+                        !entries.some(e => e !== single && e.day === d && e.sp <= single.ep && e.ep >= single.sp);
+                    let spanAttr = '';
+                    if (canSpan) {
+                        spanAttr = ' rowspan="' + (single.ep - single.sp + 1) + '"';
+                        for (let k = single.sp + 1; k <= single.ep; k++) skip.add(d + ':' + k);
+                    }
+                    html += '<td class="tt-filled"' + spanAttr + '>' + here.map(e =>
+                        '<div class="tt-slot"><div class="fw-bold">' + esc(e.i.sectionCode) + '</div><div>' + esc(e.i.courseName) +
+                        '</div><div class="small text-body-secondary">Tiết ' + esc(e.sp) + '-' + esc(e.ep) + '</div></div>'
+                    ).join('') + '</td>';
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+            weekEl.innerHTML = html;
+        }
+
+        const unplacedEl = document.getElementById('unplaced');
+        if (unplaced.length) {
+            unplacedEl.hidden = false;
+            unplacedEl.innerHTML = '<div class="text-body-secondary small mb-1">Chưa xếp lịch:</div>' +
+                unplaced.map(i => '<span class="tt-unplaced-tag"><b>' + esc(i.sectionCode) + '</b> · ' + esc(i.courseName) + '</span>').join('');
+        } else {
+            unplacedEl.hidden = true;
+            unplacedEl.innerHTML = '';
+        }
+    }
+
+    document.getElementById('regList').addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const code = btn.dataset.code || '';
+        const ok = confirm(action === 'register'
+            ? 'Bạn có chắc muốn đăng ký lớp ' + code + '?'
+            : 'Bạn có chắc muốn hủy đăng ký lớp ' + code + '?');
+        if (!ok) return;
+
+        btn.disabled = true;
+        showRegMsg('', true);
+        try {
+            const res = action === 'register'
+                ? await fetch('/api/student/registrations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ sectionId: btn.dataset.secId })
+                })
+                : await fetch('/api/student/registrations/' + encodeURIComponent(btn.dataset.regId), {
+                    method: 'DELETE',
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin'
+                });
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            const rawText = await res.text().catch(() => '');
+            let data = {};
+            try { data = rawText ? JSON.parse(rawText) : {}; } catch (err) {}
+            if (!res.ok) {
+                showRegMsg(data.message || data.error || rawText || ('Có lỗi xảy ra (' + res.status + ').'), false);
+                btn.disabled = false;
+                return;
+            }
+            showRegMsg(data.message || 'Thao tác thành công.', true);
+            await Promise.all([loadOpenSections(), loadEnrollments(), loadGrades()]);
+        } catch (err) {
+            showRegMsg('Không tải được dữ liệu, vui lòng thử lại.', false);
+            btn.disabled = false;
+        }
+    });
+
+    document.getElementById('q').addEventListener('input', renderEnrollments);
+    document.getElementById('sem').addEventListener('change', () => {
+        document.getElementById('schedSem').value = document.getElementById('sem').value;
+        renderEnrollments();
+        renderSchedule();
+    });
+    document.getElementById('schedSem').addEventListener('change', () => {
+        document.getElementById('sem').value = document.getElementById('schedSem').value;
+        renderEnrollments();
+        renderSchedule();
+    });
+    document.getElementById('regQ').addEventListener('input', () => {
+        clearTimeout(regDebounce);
+        regDebounce = setTimeout(loadOpenSections, 300);
+    });
+    document.getElementById('regSem').addEventListener('change', loadOpenSections);
+    window.addEventListener('hashchange', () => {
+        const s = window.location.hash.slice(1) || 'overview';
+        showScreen(document.getElementById(`screen-${s}`) ? s : 'overview');
+    });
+
+    const gradeSemesters = new Map();
+
+    function letterBadgeClass(letter, passed) {
+        if (passed === false || String(letter || '').toUpperCase() === 'F') return 'text-bg-danger';
+        const up = String(letter || '').toUpperCase();
+        if (up.startsWith('A') || up.startsWith('B')) return 'text-bg-success';
+        return 'text-bg-warning';
+    }
+
+    function syncGradeSemesters(rows) {
+        rows.forEach(i => {
+            if (i.semesterId) gradeSemesters.set(String(i.semesterId), i.semesterName || i.semesterId);
+        });
+        const sel = document.getElementById('gradeSem');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">Tất cả học kỳ</option>' +
+            [...gradeSemesters].map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join('');
+        if (cur && gradeSemesters.has(cur)) sel.value = cur;
+    }
+
+    async function loadGrades() {
+        const sem = document.getElementById('gradeSem').value;
+        const url = '/api/student/grades' + (sem ? '?semester=' + encodeURIComponent(sem) : '');
+        const listEl = document.getElementById('gradeList');
+        listEl.innerHTML = '<div class="text-center text-body-secondary py-5">Đang tải...</div>';
+        try {
+            const data = await api(url);
+            const rows = data.items || [];
+            syncGradeSemesters(rows);
+
+            document.getElementById('statGpa').textContent = data.semesterGpa != null ? Number(data.semesterGpa).toFixed(2) : '—';
+            document.getElementById('statGradedCredits').textContent = data.gradedCredits ?? 0;
+            document.getElementById('statTotalCredits').textContent = data.totalCredits ?? 0;
+
+            if (!rows.length) {
+                listEl.innerHTML = '<div class="text-center text-body-secondary py-5">Bạn chưa có dữ liệu điểm nào.</div>';
+                return;
+            }
+
+            const fmtVal = v => (v !== null && v !== undefined) ? esc(v) : '<span class="text-body-secondary">-</span>';
+            listEl.innerHTML = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr>' +
+                '<th>Mã lớp</th><th>Môn học</th><th>Tín chỉ</th><th>Học kỳ</th>' +
+                '<th>CC <span class="text-body-secondary fw-normal small">(10%)</span></th>' +
+                '<th>KTTX <span class="text-body-secondary fw-normal small">(20%)</span></th>' +
+                '<th>GHP <span class="text-body-secondary fw-normal small">(20%)</span></th>' +
+                '<th>Thi <span class="text-body-secondary fw-normal small">(50%)</span></th>' +
+                '<th>Tổng kết</th><th>Điểm chữ</th><th>GPA</th><th>Đạt/Không đạt</th>' +
+                '</tr></thead><tbody>' +
+                rows.map(i => {
+                    const anyScore = [i.attendance, i.regular, i.midterm, i.exam, i.score].some(v => v !== null && v !== undefined);
+                    const baseCols = '<td><span class="badge text-bg-primary">' + esc(i.sectionCode) + '</span></td>' +
+                        '<td><div class="fw-semibold">' + esc(i.courseName) + '</div><div class="text-body-secondary small">' + esc(i.courseCode) + '</div></td>' +
+                        '<td>' + esc(i.credits) + '</td>' +
+                        '<td>' + esc(i.semesterName || '') + '</td>';
+                    if (!anyScore) {
+                        return '<tr>' + baseCols + '<td colspan="8" class="text-center text-body-secondary">Chưa có điểm</td></tr>';
+                    }
+                    const letterHtml = i.letterGrade
+                        ? '<span class="badge ' + letterBadgeClass(i.letterGrade, i.passed) + '">' + esc(i.letterGrade) + '</span>'
+                        : '<span class="text-body-secondary">-</span>';
+                    let passHtml = '<span class="text-body-secondary">-</span>';
+                    if (i.passed === true) passHtml = '<span class="badge text-bg-success">Đạt</span>';
+                    else if (i.passed === false) passHtml = '<span class="badge text-bg-danger">Không đạt</span>';
+                    return '<tr>' + baseCols +
+                        '<td>' + fmtVal(i.attendance) + '</td>' +
+                        '<td>' + fmtVal(i.regular) + '</td>' +
+                        '<td>' + fmtVal(i.midterm) + '</td>' +
+                        '<td>' + fmtVal(i.exam) + '</td>' +
+                        '<td class="fw-bold text-primary">' + (i.score != null ? Number(i.score).toFixed(2) : '<span class="text-body-secondary">-</span>') + '</td>' +
+                        '<td>' + letterHtml + '</td>' +
+                        '<td>' + fmtVal(i.gpaValue) + '</td>' +
+                        '<td>' + passHtml + '</td>' +
+                        '</tr>';
+                }).join('') + '</tbody></table></div>';
+        } catch (e) {
+            document.getElementById('statGpa').textContent = '—';
+            document.getElementById('statGradedCredits').textContent = '0';
+            document.getElementById('statTotalCredits').textContent = '0';
+            listEl.innerHTML = '<div class="text-center text-danger py-5">' + esc(e.message || 'Không tải được dữ liệu, vui lòng thử lại.') + '</div>';
+        }
+    }
+
+    document.getElementById('gradeSem').addEventListener('change', loadGrades);
+
     const initialScreen = window.location.hash.slice(1) || 'overview';
     showScreen(document.getElementById(`screen-${initialScreen}`) ? initialScreen : 'overview');
     loadStudentProfile();
+    loadEnrollments();
+    loadOpenSections();
+    loadGrades();
 </script>
 </body>
-<script>
-// Nối mục "Đăng ký học phần" (menu trái và nút trong thẻ) sang trang lớp đã đăng ký
-(function () {
-  var TARGET = '/student/enrollments.html';
-  document.addEventListener('click', function (e) {
-    var el = e.target.closest('a, button');
-    if (!el) return;
-    var text = el.textContent.replace(/\s+/g, ' ').trim();
-    var card = el.closest('.card');
-    var inMenu = text === 'Đăng ký học phần';
-    var inCard = card && el.tagName === 'BUTTON' && card.textContent.indexOf('Đăng ký học phần') !== -1;
-    if (inMenu || inCard) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      location.href = TARGET;
-    }
-  }, true);
-})();
-</script>
 </html>

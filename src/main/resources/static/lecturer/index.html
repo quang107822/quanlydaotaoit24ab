@@ -8,6 +8,19 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
     <link rel="stylesheet" href="/adminlte/css/adminlte.css" />
     <link rel="stylesheet" href="/assets/css/student.css" />
+    <style>
+        .tt-table th, .tt-table td { border: 1px solid var(--bs-border-color, #dee2e6); padding: .5rem; text-align: center; vertical-align: middle; }
+        .tt-table th.pcol, .tt-table td.pcol { width: 76px; background: var(--bs-tertiary-bg, #f8f9fa); font-weight: 600; white-space: nowrap; }
+        .tt-table td.tt-filled { background: #fef3c7 !important; border-left: 4px solid #f59e0b !important; color: #1f2937; vertical-align: middle; padding: 6px 4px; }
+        .tt-slot { padding: 4px 8px; max-width: 92%; margin: 0 auto; font-size: .85rem; line-height: 1.35; color: #1f2937; text-align: center; word-break: break-word; overflow-wrap: anywhere; position: relative; z-index: 1; }
+        .tt-slot + .tt-slot { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(245, 158, 11, .45); }
+        .tt-unplaced-tag { display: inline-block; background: #fef3c7; border-left: 3px solid #f59e0b; color: #1f2937; padding: 4px 10px; border-radius: .375rem; font-size: .85rem; margin: 0 .35rem .35rem 0; }
+        .students-modal-dialog { max-width: min(1100px, 92vw); }
+        .students-modal-dialog .modal-content { max-height: 85vh; }
+        .students-table th { font-size: .82rem; padding: .6rem .9rem; }
+        .students-table td { font-size: .925rem; padding: .55rem .9rem; }
+        .grade-input { width: 82px; }
+    </style>
 </head>
 <body class="layout-fixed sidebar-expand-lg sidebar-open bg-body-tertiary">
 <div class="app-wrapper">
@@ -115,30 +128,64 @@
                 </section>
 
                 <section id="screen-sections" class="module-screen" hidden>
-                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Lớp phụ trách</div><h1>Lớp phụ trách</h1></div></div>
-                    <div class="card workflow-card"><div class="card-body text-center py-5">
-                        <i class="bi bi-collection fs-1 text-primary mb-3 d-block"></i>
-                        <h5>Chức năng đang phát triển</h5>
-                        <p class="text-body-secondary mb-0">Danh sách lớp học phần phụ trách sẽ được hiển thị chi tiết ở giai đoạn tiếp theo.</p>
-                    </div></div>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Lớp phụ trách</div><h1>Lớp phụ trách</h1><p>Các lớp học phần được phân công cho bạn và danh sách sinh viên ghi danh.</p></div></div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6 col-lg-4">
+                            <div class="card workflow-card"><div class="card-body">
+                                <div class="text-body-secondary small">Số lớp đang hiển thị</div>
+                                <div class="fs-2 fw-bold mt-1" id="statSections">0</div>
+                            </div></div>
+                        </div>
+                        <div class="col-sm-6 col-lg-4">
+                            <div class="card workflow-card"><div class="card-body">
+                                <div class="text-body-secondary small">Tổng sinh viên ghi danh</div>
+                                <div class="fs-2 fw-bold mt-1" id="statStudents">0</div>
+                            </div></div>
+                        </div>
+                    </div>
+                    <div class="card workflow-card">
+                        <div class="card-header bg-transparent py-3">
+                            <div class="row g-2">
+                                <div class="col-md-5"><input id="q" class="form-control" placeholder="Tìm mã lớp, tên môn..." /></div>
+                                <div class="col-md-4"><select id="sem" class="form-select"><option value="">Tất cả học kỳ</option></select></div>
+                            </div>
+                        </div>
+                        <div class="card-body p-0" id="list"><div class="text-center text-body-secondary py-5">Đang tải...</div></div>
+                    </div>
                 </section>
 
                 <section id="screen-schedule" class="module-screen" hidden>
-                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Lịch giảng dạy</div><h1>Lịch giảng dạy</h1></div></div>
-                    <div class="card workflow-card"><div class="card-body text-center py-5">
-                        <i class="bi bi-calendar2-week fs-1 text-primary mb-3 d-block"></i>
-                        <h5>Chức năng đang phát triển</h5>
-                        <p class="text-body-secondary mb-0">Lịch giảng dạy theo học kỳ sẽ được tích hợp ở giai đoạn tiếp theo.</p>
-                    </div></div>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Lịch giảng dạy</div><h1>Lịch giảng dạy</h1><p>Thời khóa biểu giảng dạy theo tuần (Thứ 2 – Chủ nhật, Tiết 1 – 15).</p></div></div>
+                    <div class="card workflow-card">
+                        <div class="card-header bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold">Thời khóa biểu giảng dạy</span>
+                            <select id="schedSem" class="form-select w-auto" style="min-width:220px"><option value="">Tất cả học kỳ</option></select>
+                        </div>
+                        <div class="card-body p-0" id="schedule"><div class="text-center text-body-secondary py-5">Đang tải...</div></div>
+                        <div class="card-footer bg-transparent" id="unplaced" hidden></div>
+                    </div>
                 </section>
 
                 <section id="screen-grading" class="module-screen" hidden>
-                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Nhập điểm</div><h1>Nhập điểm học phần</h1></div></div>
-                    <div class="card workflow-card"><div class="card-body text-center py-5">
-                        <i class="bi bi-pencil-square fs-1 text-primary mb-3 d-block"></i>
-                        <h5>Chức năng đang phát triển</h5>
-                        <p class="text-body-secondary mb-0">Biểu mẫu nhập điểm cho giảng viên sẽ được bổ sung ở giai đoạn tiếp theo.</p>
-                    </div></div>
+                    <div class="screen-heading"><div><div class="breadcrumb-line">Cổng giảng viên <i class="bi bi-chevron-right"></i> Nhập điểm</div><h1>Nhập điểm học phần</h1><p>Nhập điểm thành phần (CC 10%, KTTX 20%, GHP 20%, Thi 50%) và khóa điểm lớp phụ trách.</p></div></div>
+                    <div class="card workflow-card">
+                        <div class="card-header bg-transparent py-3 d-flex flex-wrap align-items-center gap-2">
+                            <select id="gradeSec" class="form-select w-auto" style="min-width:260px"><option value="">Chọn lớp học phần...</option></select>
+                            <button type="button" class="btn btn-primary" id="saveGradesBtn" disabled>Lưu điểm</button>
+                            <button type="button" class="btn btn-outline-warning" id="lockGradesBtn" disabled>Khóa điểm</button>
+                        </div>
+                        <div id="weightsBar" class="card-header bg-body-tertiary py-2 d-flex flex-wrap align-items-center gap-2 small d-none">
+                            <span class="fw-semibold text-body-secondary">Trọng số:</span>
+                            <label class="d-inline-flex align-items-center gap-1 mb-0">CC % <input id="wAtt" type="number" min="0" max="100" step="1" class="form-control form-control-sm" style="width:68px" /></label>
+                            <label class="d-inline-flex align-items-center gap-1 mb-0">KTTX % <input id="wReg" type="number" min="0" max="100" step="1" class="form-control form-control-sm" style="width:68px" /></label>
+                            <label class="d-inline-flex align-items-center gap-1 mb-0">GHP % <input id="wMid" type="number" min="0" max="100" step="1" class="form-control form-control-sm" style="width:68px" /></label>
+                            <label class="d-inline-flex align-items-center gap-1 mb-0">Thi % <input id="wExam" type="number" min="0" max="100" step="1" class="form-control form-control-sm" style="width:68px" /></label>
+                            <span id="wTotal" class="badge text-bg-success">Tổng: 100%</span>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="saveWeightsBtn">Lưu trọng số</button>
+                        </div>
+                        <div id="gradeMsgWrap" class="px-3 pt-3" hidden><div id="gradeMsg" class="alert mb-0" role="alert"></div></div>
+                        <div class="card-body p-0" id="gradeList"><div class="text-center text-body-secondary py-5">Vui lòng chọn lớp học phần để nhập điểm.</div></div>
+                    </div>
                 </section>
 
                 <section id="screen-profile" class="module-screen" hidden>
@@ -163,6 +210,24 @@
             </div>
         </div>
     </main>
+</div>
+
+<div class="modal fade" id="studentsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog students-modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0" id="mTitle">Sinh viên</h5>
+                    <div class="text-body-secondary small" id="mSub"></div>
+                </div>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="exportBtn"><i class="bi bi-file-earmark-excel me-1"></i>Xuất danh sách</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+            </div>
+            <div class="modal-body p-0" id="mBody"></div>
+        </div>
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
@@ -234,28 +299,467 @@
         document.getElementById('profileSectionCount').textContent = String(data.assignedSectionCount ?? 0);
     }
 
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let sections = [];
+    let currentSection = null;
+    const studentsModal = new bootstrap.Modal(document.getElementById('studentsModal'));
+
+    async function api(url) {
+        const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        if (res.status === 401 || res.status === 403) { window.location.href = '/login'; throw new Error('Chưa đăng nhập'); }
+        if (!res.ok) {
+            let msg = 'Có lỗi xảy ra (' + res.status + ').';
+            try { const j = await res.json(); if (j.message) msg = j.message; } catch (e) {}
+            throw new Error(msg);
+        }
+        return res.json();
+    }
+
+    async function loadSections() {
+        try {
+            sections = await api('/api/lecturer/sections');
+            buildSemesters();
+            renderSections();
+            renderSchedule();
+        } catch (e) {
+            const err = '<div class="text-center text-danger py-5">' + esc(e.message) + '</div>';
+            document.getElementById('list').innerHTML = err;
+            document.getElementById('schedule').innerHTML = err;
+        }
+    }
+
+    function buildSemesters() {
+        const seen = new Map();
+        sections.forEach(s => { if (s.semesterId) seen.set(s.semesterId, s.semesterName || s.semesterId); });
+        const opts = '<option value="">Tất cả học kỳ</option>' +
+            [...seen].map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join('');
+        document.getElementById('sem').innerHTML = opts;
+        document.getElementById('schedSem').innerHTML = opts;
+
+        const gSel = document.getElementById('gradeSec');
+        const prev = gSel.value;
+        gSel.innerHTML = '<option value="">Chọn lớp học phần...</option>' +
+            sections.map(s => '<option value="' + esc(s.id) + '">' + esc(s.code) + ' · ' + esc(s.courseName) + '</option>').join('');
+        if (prev && sections.some(s => s.id === prev)) gSel.value = prev;
+    }
+
+    function renderSections() {
+        const kw = document.getElementById('q').value.trim().toLowerCase();
+        const sem = document.getElementById('sem').value;
+        const rows = sections.filter(s =>
+            (!sem || s.semesterId === sem) &&
+            (!kw || [s.code, s.courseCode, s.courseName].some(v => String(v || '').toLowerCase().includes(kw))));
+
+        document.getElementById('statSections').textContent = rows.length;
+        document.getElementById('statStudents').textContent = rows.reduce((t, s) => t + (s.enrolled || 0), 0);
+
+        const listEl = document.getElementById('list');
+        if (!sections.length) { listEl.innerHTML = '<div class="text-center text-body-secondary py-5">Bạn chưa được phân công lớp nào.</div>'; return; }
+        if (!rows.length) { listEl.innerHTML = '<div class="text-center text-body-secondary py-5">Không có lớp phù hợp.</div>'; return; }
+
+        listEl.innerHTML = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr>' +
+            '<th>Mã lớp</th><th>Môn học</th><th>Tín chỉ</th><th>Học kỳ</th><th>Sĩ số</th><th>Lịch học</th><th></th>' +
+            '</tr></thead><tbody>' +
+            rows.map(s => {
+                const cap = s.capacity || 0, en = s.enrolled || 0;
+                const pct = cap ? Math.min(100, Math.round(en * 100 / cap)) : 0;
+                const sched = (s.schedules && s.schedules.length)
+                    ? s.schedules.map(x => esc(x.text)).join('<br>') : '<span class="text-body-secondary">Chưa có lịch</span>';
+                return '<tr>' +
+                    '<td><span class="badge text-bg-primary">' + esc(s.code) + '</span></td>' +
+                    '<td><div class="fw-semibold">' + esc(s.courseName) + '</div><div class="text-body-secondary small">' + esc(s.courseCode) + '</div></td>' +
+                    '<td>' + esc(s.credits) + '</td>' +
+                    '<td>' + esc(s.semesterName || '') + '</td>' +
+                    '<td style="min-width:130px"><div class="small">' + en + ' / ' + cap + '</div>' +
+                    '<div class="progress mt-1" style="height:6px"><div class="progress-bar ' + (cap && en >= cap ? 'bg-danger' : '') + '" style="width:' + pct + '%"></div></div></td>' +
+                    '<td class="small">' + sched + '</td>' +
+                    '<td class="text-end"><button class="btn btn-outline-primary btn-sm" data-open="' + esc(s.id) + '">Xem sinh viên</button></td>' +
+                    '</tr>';
+            }).join('') + '</tbody></table></div>';
+    }
+
+    function renderSchedule() {
+        const sem = document.getElementById('schedSem').value;
+        const rows = sections.filter(s => !sem || s.semesterId === sem);
+        const days = [
+            { d: 2, label: 'Thứ 2' }, { d: 3, label: 'Thứ 3' }, { d: 4, label: 'Thứ 4' },
+            { d: 5, label: 'Thứ 5' }, { d: 6, label: 'Thứ 6' }, { d: 7, label: 'Thứ 7' }, { d: 8, label: 'Chủ nhật' }
+        ];
+        const unplaced = [];
+        const entries = [];
+        rows.forEach(s => {
+            const valid = (s.schedules || []).filter(x => x.dayOfWeek >= 2 && x.dayOfWeek <= 8 && x.startPeriod != null);
+            if (!valid.length) { unplaced.push(s); return; }
+            valid.forEach(x => {
+                const sp = Math.max(1, Math.min(15, Number(x.startPeriod)));
+                const ep = Math.max(sp, Math.min(15, Number(x.endPeriod ?? sp)));
+                entries.push({ s, day: Number(x.dayOfWeek), sp, ep });
+            });
+        });
+
+        const schedEl = document.getElementById('schedule');
+        if (!entries.length) {
+            schedEl.innerHTML = '<div class="text-center text-body-secondary py-5">Chưa có lịch giảng dạy</div>';
+        } else {
+            const skip = new Set();
+            let html = '<div class="table-responsive"><table class="table table-bordered tt-table mb-0"><thead><tr><th class="pcol">Tiết</th>' +
+                days.map(x => '<th>' + x.label + '</th>').join('') + '</tr></thead><tbody>';
+            for (let p = 1; p <= 15; p++) {
+                html += '<tr><td class="pcol">Tiết ' + p + '</td>';
+                for (const { d } of days) {
+                    const key = d + ':' + p;
+                    if (skip.has(key)) continue;
+                    const here = entries.filter(e => e.day === d && e.sp <= p && e.ep >= p);
+                    if (!here.length) { html += '<td></td>'; continue; }
+                    const single = here.length === 1 ? here[0] : null;
+                    const canSpan = single && single.sp === p && single.ep > single.sp &&
+                        !entries.some(e => e !== single && e.day === d && e.sp <= single.ep && e.ep >= single.sp);
+                    let spanAttr = '';
+                    if (canSpan) {
+                        spanAttr = ' rowspan="' + (single.ep - single.sp + 1) + '"';
+                        for (let k = single.sp + 1; k <= single.ep; k++) skip.add(d + ':' + k);
+                    }
+                    html += '<td class="tt-filled"' + spanAttr + '>' + here.map(e =>
+                        '<div class="tt-slot"><div class="fw-bold">' + esc(e.s.code) + '</div><div>' + esc(e.s.courseName) +
+                        '</div><div class="small text-body-secondary">Tiết ' + esc(e.sp) + '-' + esc(e.ep) + '</div></div>'
+                    ).join('') + '</td>';
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+            schedEl.innerHTML = html;
+        }
+
+        const unplacedEl = document.getElementById('unplaced');
+        if (unplaced.length) {
+            unplacedEl.hidden = false;
+            unplacedEl.innerHTML = '<div class="text-body-secondary small mb-1">Chưa xếp lịch:</div>' +
+                unplaced.map(s => '<span class="tt-unplaced-tag"><b>' + esc(s.code) + '</b> · ' + esc(s.courseName) + '</span>').join('');
+        } else {
+            unplacedEl.hidden = true;
+            unplacedEl.innerHTML = '';
+        }
+    }
+
+    async function openStudents(id) {
+        const s = sections.find(x => x.id === id);
+        currentSection = s;
+        document.getElementById('mTitle').textContent = 'Sinh viên · ' + (s ? s.code : '');
+        document.getElementById('mSub').textContent = s ? s.courseName : '';
+        document.getElementById('mBody').innerHTML = '<div class="text-center text-body-secondary py-4">Đang tải...</div>';
+        studentsModal.show();
+        try {
+            const data = await api('/api/lecturer/sections/' + encodeURIComponent(id) + '/students');
+            if (!data.students.length) {
+                document.getElementById('mBody').innerHTML = '<div class="text-center text-body-secondary py-4">Lớp chưa có sinh viên ghi danh.</div>';
+                return;
+            }
+            document.getElementById('mBody').innerHTML = '<table class="table table-striped table-hover align-middle students-table mb-0"><thead><tr><th>STT</th><th>Mã sinh viên</th><th>Họ và tên</th></tr></thead><tbody>' +
+                data.students.map((st, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(st.code) + '</b></td><td>' + esc(st.fullName) + '</td></tr>').join('') +
+                '</tbody></table>';
+        } catch (e) {
+            document.getElementById('mBody').innerHTML = '<div class="text-center text-danger py-4">' + esc(e.message) + '</div>';
+        }
+    }
+
+    async function exportExcel() {
+        if (!currentSection) return;
+        try {
+            const res = await fetch('/api/lecturer/sections/' + encodeURIComponent(currentSection.id) + '/students/export', { credentials: 'same-origin' });
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            if (!res.ok) throw new Error('Không xuất được file (' + res.status + ').');
+            const blob = await res.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'danh-sach-' + currentSection.code + '.xlsx';
+            document.body.appendChild(a); a.click(); a.remove();
+            URL.revokeObjectURL(a.href);
+        } catch (e) { alert(e.message); }
+    }
+
+    document.getElementById('list').addEventListener('click', e => {
+        const b = e.target.closest('[data-open]');
+        if (b) openStudents(b.dataset.open);
+    });
+    document.getElementById('q').addEventListener('input', renderSections);
+    document.getElementById('sem').addEventListener('change', () => {
+        document.getElementById('schedSem').value = document.getElementById('sem').value;
+        renderSections();
+        renderSchedule();
+    });
+    document.getElementById('schedSem').addEventListener('change', () => {
+        document.getElementById('sem').value = document.getElementById('schedSem').value;
+        renderSections();
+        renderSchedule();
+    });
+    document.getElementById('exportBtn').addEventListener('click', exportExcel);
+    let currentWeights = { attendance: 10, regular: 20, midterm: 20, exam: 50 };
+
+    document.getElementById('gradeSec').addEventListener('change', loadGrades);
+    document.getElementById('saveGradesBtn').addEventListener('click', saveGrades);
+    document.getElementById('lockGradesBtn').addEventListener('click', lockGrades);
+    document.getElementById('saveWeightsBtn').addEventListener('click', saveWeights);
+    ['wAtt', 'wReg', 'wMid', 'wExam'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateWeightTotal);
+    });
+    document.getElementById('gradeList').addEventListener('input', e => {
+        const inp = e.target.closest('.grade-input');
+        if (!inp) return;
+        const tr = inp.closest('tr[data-reg-id]');
+        if (tr) updateRowFinal(tr);
+    });
+    document.getElementById('gradeList').addEventListener('focusout', e => {
+        const inp = e.target.closest('.grade-input');
+        if (!inp) return;
+        const raw = inp.value.trim();
+        if (raw === '') { inp.value = ''; return; }
+        const n = Number(raw);
+        if (!Number.isNaN(n) && n >= 0 && n <= 10) {
+            inp.value = n.toFixed(1);
+            const tr = inp.closest('tr[data-reg-id]');
+            if (tr) updateRowFinal(tr);
+        }
+    });
+
+    function showGradeMsg(text, ok) {
+        const wrap = document.getElementById('gradeMsgWrap');
+        const el = document.getElementById('gradeMsg');
+        if (!text) { wrap.hidden = true; el.textContent = ''; return; }
+        wrap.hidden = false;
+        el.textContent = text;
+        el.className = 'alert mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
+    }
+
+    function updateRowFinal(tr) {
+        const vals = ['attendance', 'regular', 'midterm', 'exam'].map(f =>
+            tr.querySelector('.grade-input[data-field="' + f + '"]').value.trim());
+        const cell = tr.querySelector('.grade-final');
+        if (vals.some(v => v === '')) { cell.textContent = '-'; return; }
+        const nums = vals.map(Number);
+        if (nums.some(n => Number.isNaN(n) || n < 0 || n > 10)) { cell.textContent = '-'; return; }
+        const total = (nums[0] * currentWeights.attendance + nums[1] * currentWeights.regular +
+            nums[2] * currentWeights.midterm + nums[3] * currentWeights.exam) / 100;
+        cell.textContent = total.toFixed(2);
+    }
+
+    function updateWeightTotal() {
+        const sum = ['wAtt', 'wReg', 'wMid', 'wExam']
+            .reduce((acc, id) => acc + (parseInt(document.getElementById(id).value, 10) || 0), 0);
+        const badge = document.getElementById('wTotal');
+        badge.textContent = 'Tổng: ' + sum + '%';
+        badge.className = 'badge ' + (sum === 100 ? 'text-bg-success' : 'text-bg-danger');
+    }
+
+    function syncWeightsBar(show, locked) {
+        const bar = document.getElementById('weightsBar');
+        bar.classList.toggle('d-none', !show);
+        if (!show) return;
+        document.getElementById('wAtt').value = currentWeights.attendance;
+        document.getElementById('wReg').value = currentWeights.regular;
+        document.getElementById('wMid').value = currentWeights.midterm;
+        document.getElementById('wExam').value = currentWeights.exam;
+        ['wAtt', 'wReg', 'wMid', 'wExam', 'saveWeightsBtn'].forEach(id => {
+            document.getElementById(id).disabled = !!locked;
+        });
+        updateWeightTotal();
+    }
+
+    async function saveWeights() {
+        const id = document.getElementById('gradeSec').value;
+        if (!id) return;
+        const att = parseInt(document.getElementById('wAtt').value, 10);
+        const reg = parseInt(document.getElementById('wReg').value, 10);
+        const mid = parseInt(document.getElementById('wMid').value, 10);
+        const exam = parseInt(document.getElementById('wExam').value, 10);
+        if ([att, reg, mid, exam].some(n => Number.isNaN(n) || n < 0) || (att + reg + mid + exam) !== 100) {
+            showGradeMsg('Trọng số phải >= 0 và có tổng bằng 100%.', false);
+            return;
+        }
+        const btn = document.getElementById('saveWeightsBtn');
+        btn.disabled = true;
+        showGradeMsg('', true);
+        try {
+            const res = await fetch('/api/lecturer/sections/' + encodeURIComponent(id) + '/weights', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ attendanceWeight: att, regularWeight: reg, midtermWeight: mid, examWeight: exam })
+            });
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            let data = {};
+            try { data = await res.json(); } catch (e) {}
+            if (!res.ok) {
+                showGradeMsg(data.message || ('Có lỗi xảy ra (' + res.status + ').'), false);
+                btn.disabled = false;
+                return;
+            }
+            await loadGrades();
+            showGradeMsg(data.message || 'Đã cập nhật trọng số điểm thành công.', true);
+        } catch (e) {
+            showGradeMsg('Không tải được dữ liệu, vui lòng thử lại.', false);
+            btn.disabled = false;
+        }
+    }
+
+    function formatGradeInput(val) {
+        if (val === null || val === undefined || String(val).trim() === '') return '';
+        const n = Number(val);
+        return Number.isNaN(n) ? '' : n.toFixed(1);
+    }
+
+    function gradeInputHtml(field, val, locked) {
+        return '<input class="form-control form-control-sm grade-input" type="number" min="0" max="10" step="0.1" data-field="' +
+            field + '" value="' + formatGradeInput(val) + '"' + (locked ? ' disabled' : '') + ' />';
+    }
+
+    async function loadGrades() {
+        const id = document.getElementById('gradeSec').value;
+        showGradeMsg('', true);
+        const saveBtn = document.getElementById('saveGradesBtn');
+        const lockBtn = document.getElementById('lockGradesBtn');
+        const gradeList = document.getElementById('gradeList');
+        if (!id) {
+            saveBtn.disabled = true;
+            lockBtn.disabled = true;
+            syncWeightsBar(false, false);
+            gradeList.innerHTML = '<div class="text-center text-body-secondary py-5">Vui lòng chọn lớp học phần để nhập điểm.</div>';
+            return;
+        }
+        gradeList.innerHTML = '<div class="text-center text-body-secondary py-5">Đang tải...</div>';
+        try {
+            const data = await api('/api/lecturer/sections/' + encodeURIComponent(id) + '/grades');
+            currentWeights = {
+                attendance: data.attendanceWeight ?? 10,
+                regular: data.regularWeight ?? 20,
+                midterm: data.midtermWeight ?? 20,
+                exam: data.examWeight ?? 50
+            };
+            const rows = data.students || [];
+            const allLocked = rows.length > 0 && rows.every(r => r.isLocked);
+            syncWeightsBar(true, allLocked);
+            if (!rows.length) {
+                saveBtn.disabled = true;
+                lockBtn.disabled = true;
+                gradeList.innerHTML = '<div class="text-center text-body-secondary py-5">Lớp chưa có sinh viên</div>';
+                return;
+            }
+            const hasEditable = rows.some(r => !r.isLocked);
+            const hasLockable = rows.some(r => !r.isLocked &&
+                [r.attendance, r.regular, r.midterm, r.exam, r.finalScore].some(v => v !== null && v !== undefined));
+            saveBtn.disabled = !hasEditable;
+            lockBtn.disabled = !hasLockable;
+            gradeList.innerHTML = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr>' +
+                '<th>Mã SV</th><th>Họ và tên</th>' +
+                '<th>CC <span class="text-body-secondary fw-normal small">(' + currentWeights.attendance + '%)</span></th>' +
+                '<th>KTTX <span class="text-body-secondary fw-normal small">(' + currentWeights.regular + '%)</span></th>' +
+                '<th>GHP <span class="text-body-secondary fw-normal small">(' + currentWeights.midterm + '%)</span></th>' +
+                '<th>Thi <span class="text-body-secondary fw-normal small">(' + currentWeights.exam + '%)</span></th>' +
+                '<th>Tổng kết</th><th>Trạng thái</th>' +
+                '</tr></thead><tbody>' +
+                rows.map(r => '<tr data-reg-id="' + esc(r.registrationId) + '" data-code="' + esc(r.studentCode || '') + '"' +
+                    (r.isLocked ? ' data-locked="1"' : '') + '>' +
+                    '<td><b>' + esc(r.studentCode || '') + '</b></td>' +
+                    '<td>' + esc(r.fullName || '') + '</td>' +
+                    '<td>' + gradeInputHtml('attendance', r.attendance, r.isLocked) + '</td>' +
+                    '<td>' + gradeInputHtml('regular', r.regular, r.isLocked) + '</td>' +
+                    '<td>' + gradeInputHtml('midterm', r.midterm, r.isLocked) + '</td>' +
+                    '<td>' + gradeInputHtml('exam', r.exam, r.isLocked) + '</td>' +
+                    '<td class="fw-bold text-primary grade-final">' + (r.finalScore != null ? Number(r.finalScore).toFixed(2) : '-') + '</td>' +
+                    '<td>' + (r.isLocked ? '<span class="badge text-bg-warning">Đã khóa</span>' : '<span class="badge text-bg-success">Chưa khóa</span>') + '</td>' +
+                    '</tr>').join('') + '</tbody></table></div>';
+        } catch (e) {
+            saveBtn.disabled = true;
+            lockBtn.disabled = true;
+            gradeList.innerHTML = '<div class="text-center text-danger py-5">' + esc(e.message) + '</div>';
+        }
+    }
+
+    async function saveGrades() {
+        const id = document.getElementById('gradeSec').value;
+        if (!id) return;
+        const trs = [...document.querySelectorAll('#gradeList tr[data-reg-id]:not([data-locked="1"])')];
+        const labels = { attendance: 'CC', regular: 'KTTX', midterm: 'GHP', exam: 'Thi' };
+        const payload = [];
+        for (const tr of trs) {
+            const item = { registrationId: tr.dataset.regId };
+            for (const field of ['attendance', 'regular', 'midterm', 'exam']) {
+                const inp = tr.querySelector('.grade-input[data-field="' + field + '"]');
+                const raw = inp.value.trim();
+                if (raw === '') { item[field] = null; continue; }
+                const val = Number(raw);
+                if (Number.isNaN(val) || val < 0 || val > 10) {
+                    showGradeMsg('Điểm ' + labels[field] + ' của sinh viên ' + (tr.dataset.code || '') + ' phải nằm trong khoảng từ 0 đến 10.', false);
+                    inp.focus();
+                    return;
+                }
+                item[field] = val;
+            }
+            payload.push(item);
+        }
+        if (!confirm('Bạn có chắc muốn lưu điểm cho lớp này?')) return;
+        const saveBtn = document.getElementById('saveGradesBtn');
+        saveBtn.disabled = true;
+        showGradeMsg('', true);
+        try {
+            const res = await fetch('/api/lecturer/sections/' + encodeURIComponent(id) + '/grades', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload)
+            });
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            let data = {};
+            try { data = await res.json(); } catch (e) {}
+            if (!res.ok) {
+                showGradeMsg(data.message || ('Có lỗi xảy ra (' + res.status + ').'), false);
+                saveBtn.disabled = false;
+                return;
+            }
+            await loadGrades();
+            showGradeMsg(data.message || 'Đã lưu điểm thành công.', true);
+        } catch (e) {
+            showGradeMsg('Không tải được dữ liệu, vui lòng thử lại.', false);
+            saveBtn.disabled = false;
+        }
+    }
+
+    async function lockGrades() {
+        const id = document.getElementById('gradeSec').value;
+        if (!id) return;
+        if (!confirm('Sau khi khóa sẽ không thể chỉnh sửa các điểm đã nhập. Bạn có chắc muốn khóa điểm lớp này?')) return;
+        const lockBtn = document.getElementById('lockGradesBtn');
+        lockBtn.disabled = true;
+        showGradeMsg('', true);
+        try {
+            const res = await fetch('/api/lecturer/sections/' + encodeURIComponent(id) + '/grades/lock', {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin'
+            });
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            let data = {};
+            try { data = await res.json(); } catch (e) {}
+            if (!res.ok) {
+                showGradeMsg(data.message || ('Có lỗi xảy ra (' + res.status + ').'), false);
+                lockBtn.disabled = false;
+                return;
+            }
+            await loadGrades();
+            showGradeMsg(data.message || 'Đã khóa điểm thành công.', true);
+        } catch (e) {
+            showGradeMsg('Không tải được dữ liệu, vui lòng thử lại.', false);
+            lockBtn.disabled = false;
+        }
+    }
+    window.addEventListener('hashchange', () => {
+        const s = window.location.hash.slice(1) || 'overview';
+        showScreen(document.getElementById(`screen-${s}`) ? s : 'overview');
+    });
+
     const initialScreen = window.location.hash.slice(1) || 'overview';
     showScreen(document.getElementById(`screen-${initialScreen}`) ? initialScreen : 'overview');
     loadLecturerProfile();
+    loadSections();
 </script>
 </body>
-<script>
-// Nối mục "Lớp phụ trách" (menu trái và nút trong thẻ) sang trang danh sách lớp thật
-(function () {
-  var TARGET = '/lecturer/sections.html';
-  document.addEventListener('click', function (e) {
-    var el = e.target.closest('a, button');
-    if (!el) return;
-    var text = el.textContent.replace(/\s+/g, ' ').trim();
-    var card = el.closest('.card');
-    var inMenu = text === 'Lớp phụ trách';
-    var inCard = text === 'Mở chức năng' && card && card.textContent.indexOf('Lớp phụ trách') !== -1;
-    if (inMenu || inCard) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      location.href = TARGET;
-    }
-  }, true);
-})();
-</script>
 </html>

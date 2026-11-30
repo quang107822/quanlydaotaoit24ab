@@ -12,9 +12,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.quanlydaotao.n6.dto.AuthDtos.StudentPortalProfileResponse;
 import com.example.quanlydaotao.n6.dto.StudentPortalDtos.EnrollmentsResponse;
+import com.example.quanlydaotao.n6.dto.StudentPortalDtos.StudentGradesResponse;
 import com.example.quanlydaotao.n6.entity.StudentLookup;
 import com.example.quanlydaotao.n6.repository.StudentLookupRepository;
 import com.example.quanlydaotao.n6.security.AppUserPrincipal;
+import com.example.quanlydaotao.n6.service.StudentGradeService;
 import com.example.quanlydaotao.n6.service.StudentPortalService;
 
 @RestController
@@ -23,12 +25,15 @@ public class StudentPortalController {
 
     private final StudentLookupRepository studentRepository;
     private final StudentPortalService portalService;
+    private final StudentGradeService gradeService;
 
     public StudentPortalController(
             StudentLookupRepository studentRepository,
-            StudentPortalService portalService) {
+            StudentPortalService portalService,
+            StudentGradeService gradeService) {
         this.studentRepository = studentRepository;
         this.portalService = portalService;
+        this.gradeService = gradeService;
     }
 
     /**
@@ -67,5 +72,20 @@ public class StudentPortalController {
                     "Tài khoản chưa liên kết với hồ sơ sinh viên.");
         }
         return portalService.listEnrollments(principal.getStudentId(), semesterId);
+    }
+
+    /** Bảng điểm các lớp sinh viên đang đăng nhập đã ghi danh (lọc tùy chọn theo học kỳ). */
+    @GetMapping("/grades")
+    public StudentGradesResponse myGrades(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @RequestParam(name = "semester", required = false) UUID semester) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Chưa đăng nhập.");
+        }
+        if (principal.getStudentId() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Tài khoản chưa liên kết với hồ sơ sinh viên.");
+        }
+        return gradeService.getGrades(principal.getStudentId(), semester);
     }
 }

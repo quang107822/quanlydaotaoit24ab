@@ -1,8 +1,10 @@
 package com.example.quanlydaotao.n6.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -18,6 +20,7 @@ import com.example.quanlydaotao.n6.dto.AccountDtos.CreatedAccount;
 import com.example.quanlydaotao.n6.dto.AccountDtos.GenerateResult;
 import com.example.quanlydaotao.n6.entity.AppUser;
 import com.example.quanlydaotao.n6.entity.EmployeeLookup;
+import com.example.quanlydaotao.n6.entity.ListStudent;
 import com.example.quanlydaotao.n6.entity.Role;
 import com.example.quanlydaotao.n6.entity.StudentLookup;
 import com.example.quanlydaotao.n6.repository.AppUserRepository;
@@ -127,7 +130,56 @@ public class AccountProvisioningService {
         }
 
         appUserRepository.saveAll(toSave);
+        if (role == Role.STUDENT && !toSave.isEmpty()) {
+            enrollStudentsInOpenPeriods(toSave);
+        }
         return new GenerateResult(created.size(), skippedExisting, skippedNoCode, failed, warnings, created);
+    }
+
+    private void enrollStudentsInOpenPeriods(List<AppUser> createdStudents) {
+        LocalDateTime now = LocalDateTime.now();
+        List<UUID> openPeriodIds = em.createQuery("""
+                select p.id from RegistrationPeriod p
+                where p.deletedAt is null
+                  and p.isActive = true
+                  and p.isOpen = true
+                  and p.endTime >= :now
+                """, UUID.class)
+                .setParameter("now", now)
+                .getResultList();
+        if (openPeriodIds.isEmpty()) {
+            return;
+        }
+        List<UUID> studentIds = createdStudents.stream()
+                .map(AppUser::getStudentId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (studentIds.isEmpty()) {
+            return;
+        }
+        Set<String> existingPairs = new HashSet<>();
+        em.createQuery("""
+                select ls.registrationPeriodId, ls.studentId from ListStudent ls
+                where ls.registrationPeriodId in :pids
+                  and ls.studentId in :sids
+                  and ls.deletedAt is null
+                """, Object[].class)
+                .setParameter("pids", openPeriodIds)
+                .setParameter("sids", studentIds)
+                .getResultList()
+                .forEach(row -> existingPairs.add(row[0] + ":" + row[1]));
+
+        for (UUID periodId : openPeriodIds) {
+            for (UUID studentId : studentIds) {
+                if (!existingPairs.contains(periodId + ":" + studentId)) {
+                    ListStudent ls = new ListStudent();
+                    ls.setRegistrationPeriodId(periodId);
+                    ls.setStudentId(studentId);
+                    ls.setIsActive(true);
+                    em.persist(ls);
+                }
+            }
+        }
     }
 
     /** Đặt lại mật khẩu về mặc định (= mã giảng viên / sinh viên) và bắt đổi lại lần đăng nhập sau. */

@@ -2,6 +2,8 @@ package com.example.quanlydaotao.n6.service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -11,8 +13,20 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.PrintSetup;
 import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +40,7 @@ import com.example.quanlydaotao.n6.dto.LecturerPortalDtos.SectionStudentsRespons
 import com.example.quanlydaotao.n6.dto.LecturerPortalDtos.StudentItem;
 import com.example.quanlydaotao.n6.entity.CourseRegistration;
 import com.example.quanlydaotao.n6.entity.EcourseSection;
+import com.example.quanlydaotao.n6.entity.EmployeeLookup;
 import com.example.quanlydaotao.n6.entity.SectionSchedule;
 import com.example.quanlydaotao.n6.entity.SemesterLookup;
 import com.example.quanlydaotao.n6.entity.StudentLookup;
@@ -138,36 +153,132 @@ public class LecturerPortalService {
 
     @Transactional(readOnly = true)
     public ExportFile exportStudents(UUID lecturerId, UUID sectionId) {
+        EcourseSection section = requireOwnedSection(lecturerId, sectionId);
         SectionStudentsResponse data = listStudents(lecturerId, sectionId);
 
+        SemesterLookup sem = em.find(SemesterLookup.class, section.getSemesterId());
+        EmployeeLookup emp = em.find(EmployeeLookup.class, lecturerId);
+        String semesterName = sem != null && sem.getName() != null ? sem.getName() : "";
+        String lecturerName = emp != null && emp.getFullName() != null ? emp.getFullName() : "";
+        String exportDate = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Sheet sheet = workbook.createSheet("Sinh viên");
+            XSSFSheet sheet = workbook.createSheet("Sinh viên");
+            final int lastCol = 2;
 
-            sheet.createRow(0).createCell(0)
-                    .setCellValue("Lớp học phần: " + data.sectionCode() + " - " + data.courseName());
+            Font titleFont = workbook.createFont();
+            titleFont.setFontName("Calibri");
+            titleFont.setFontHeightInPoints((short) 16);
+            titleFont.setBold(true);
+            CellStyle titleStyle = workbook.createCellStyle();
+            titleStyle.setFont(titleFont);
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
 
-            Row header = sheet.createRow(2);
-            header.createCell(0).setCellValue("STT");
-            header.createCell(1).setCellValue("Mã sinh viên");
-            header.createCell(2).setCellValue("Họ và tên");
+            Font baseFont = workbook.createFont();
+            baseFont.setFontName("Calibri");
+            baseFont.setFontHeightInPoints((short) 11);
 
-            int rowIndex = 3;
+            CellStyle metaStyle = workbook.createCellStyle();
+            metaStyle.setFont(baseFont);
+            metaStyle.setAlignment(HorizontalAlignment.LEFT);
+            metaStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            Font headerFont = workbook.createFont();
+            headerFont.setFontName("Calibri");
+            headerFont.setFontHeightInPoints((short) 11);
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            XSSFCellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(new XSSFColor(new byte[]{(byte) 0x1E, (byte) 0x40, (byte) 0xAF}, null));
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            applyThinBorders(headerStyle);
+
+            CellStyle dataCenterStyle = workbook.createCellStyle();
+            dataCenterStyle.setFont(baseFont);
+            dataCenterStyle.setAlignment(HorizontalAlignment.CENTER);
+            dataCenterStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            applyThinBorders(dataCenterStyle);
+
+            CellStyle dataLeftStyle = workbook.createCellStyle();
+            dataLeftStyle.setFont(baseFont);
+            dataLeftStyle.setAlignment(HorizontalAlignment.LEFT);
+            dataLeftStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            applyThinBorders(dataLeftStyle);
+
+            Row r0 = sheet.createRow(0);
+            r0.setHeightInPoints(26);
+            Cell c0 = r0.createCell(0);
+            c0.setCellValue("DANH SÁCH SINH VIÊN LỚP HỌC PHẦN");
+            c0.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, lastCol));
+
+            createMetaRow(sheet, 1, lastCol, "Lớp học phần: " + data.sectionCode() + " - " + data.courseName(), metaStyle);
+            createMetaRow(sheet, 2, lastCol, "Học kỳ: " + semesterName + " | Giảng viên: " + lecturerName
+                    + " | Sĩ số: " + data.students().size(), metaStyle);
+            createMetaRow(sheet, 3, lastCol, "Ngày xuất: " + exportDate, metaStyle);
+
+            Row header = sheet.createRow(5);
+            header.setHeightInPoints(22);
+            String[] headers = {"STT", "Mã sinh viên", "Họ và tên"};
+            for (int col = 0; col < headers.length; col++) {
+                Cell hc = header.createCell(col);
+                hc.setCellValue(headers[col]);
+                hc.setCellStyle(headerStyle);
+            }
+
+            int rowIndex = 6;
             int stt = 1;
             for (StudentItem st : data.students()) {
                 Row row = sheet.createRow(rowIndex++);
-                row.createCell(0).setCellValue(stt++);
-                row.createCell(1).setCellValue(st.code() == null ? "" : st.code());
-                row.createCell(2).setCellValue(st.fullName() == null ? "" : st.fullName());
+                Cell cStt = row.createCell(0);
+                cStt.setCellValue(stt++);
+                cStt.setCellStyle(dataCenterStyle);
+
+                Cell cCode = row.createCell(1);
+                cCode.setCellValue(st.code() == null ? "" : st.code());
+                cCode.setCellStyle(dataCenterStyle);
+
+                Cell cName = row.createCell(2);
+                cName.setCellValue(st.fullName() == null ? "" : st.fullName());
+                cName.setCellStyle(dataLeftStyle);
             }
-            for (int i = 0; i < 3; i++) {
-                sheet.autoSizeColumn(i);
-            }
+
+            sheet.setColumnWidth(0, 6 * 256);
+            sheet.setColumnWidth(1, 16 * 256);
+            sheet.setColumnWidth(2, 32 * 256);
+            sheet.createFreezePane(0, 6);
+
+            sheet.setFitToPage(true);
+            PrintSetup ps = sheet.getPrintSetup();
+            ps.setLandscape(true);
+            ps.setPaperSize(PrintSetup.A4_PAPERSIZE);
+            ps.setFitWidth((short) 1);
+            ps.setFitHeight((short) 0);
 
             workbook.write(out);
             return new ExportFile("danh-sach-" + data.sectionCode() + ".xlsx", out.toByteArray());
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Không thể xuất file Excel.");
         }
+    }
+
+    private static void createMetaRow(XSSFSheet sheet, int rowIdx, int lastCol, String text, CellStyle style) {
+        Row row = sheet.createRow(rowIdx);
+        Cell cell = row.createCell(0);
+        cell.setCellValue(text);
+        cell.setCellStyle(style);
+        sheet.addMergedRegion(new CellRangeAddress(rowIdx, rowIdx, 0, lastCol));
+    }
+
+    private static void applyThinBorders(CellStyle style) {
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
     }
 
     /** Lớp phải tồn tại và thuộc đúng giảng viên, nếu không trả 404 (không tiết lộ lớp có tồn tại). */

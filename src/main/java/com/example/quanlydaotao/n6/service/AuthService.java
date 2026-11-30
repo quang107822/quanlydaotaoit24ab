@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.quanlydaotao.n6.dto.AuthDtos.ChangePasswordRequest;
 import com.example.quanlydaotao.n6.dto.AuthDtos.LoginRequest;
 import com.example.quanlydaotao.n6.dto.AuthDtos.UserProfileResponse;
 import com.example.quanlydaotao.n6.entity.AppUser;
@@ -108,6 +109,40 @@ public class AuthService {
         }
     }
 
+    public String changePassword(
+            AppUserPrincipal principal,
+            ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Chưa đăng nhập.");
+        }
+        if (request == null || !StringUtils.hasText(request.oldPassword()) || !StringUtils.hasText(request.newPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập mật khẩu cũ và mật khẩu mới.");
+        }
+        if (request.newPassword().length() < 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có tối thiểu 8 ký tự.");
+        }
+        AppUser user = appUserRepository.findById(principal.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản."));
+        if (!passwordEncoder.matches(request.oldPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu cũ không chính xác.");
+        }
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        user.setMustChangePassword(false);
+        appUserRepository.save(user);
+
+        AppUserPrincipal updated = new AppUserPrincipal(user);
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(updated, null, updated.getAuthorities());
+        SecurityContext context = securityContextHolderStrategy.createEmptyContext();
+        context.setAuthentication(authentication);
+        securityContextHolderStrategy.setContext(context);
+        securityContextRepository.saveContext(context, httpRequest, httpResponse);
+
+        return resolveRedirectUrl(user.getRole());
+    }
+
     public UserProfileResponse buildProfileResponse(AppUserPrincipal principal) {
         String studentCode = null;
         if (principal.getStudentId() != null) {
@@ -123,12 +158,16 @@ public class AuthService {
                     .orElse(null);
         }
 
+        String redirectUrl = principal.isMustChangePassword()
+                ? "/change-password"
+                : resolveRedirectUrl(principal.getRole());
+
         return new UserProfileResponse(
                 principal.getId(),
                 principal.getEmail(),
                 principal.getFullName(),
                 principal.getRole(),
-                resolveRedirectUrl(principal.getRole()),
+                redirectUrl,
                 principal.getStudentId(),
                 studentCode,
                 principal.getEmployeeId(),

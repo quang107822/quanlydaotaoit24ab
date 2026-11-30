@@ -1,5 +1,6 @@
 package com.example.quanlydaotao.n6.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -36,5 +37,32 @@ public final class StudentPortalDtos {
             int paidCount,
             int unpaidCount,
             List<EnrollmentItem> items) {
+    }
+
+    public record StudentGradeItem(
+            UUID registrationId,
+            UUID sectionId,
+            String sectionCode,
+            String courseCode,
+            String courseName,
+            Integer credits,
+            UUID semesterId,
+            String semesterName,
+            BigDecimal attendance,
+            BigDecimal regular,
+            BigDecimal midterm,
+            BigDecimal exam,
+            BigDecimal score,
+            String letterGrade,
+            BigDecimal gpaValue,
+            Boolean passed,
+            String passStatus) {
+    }
+
+    public record StudentGradesResponse(
+            BigDecimal semesterGpa,
+            int gradedCredits,
+            int totalCredits,
+            List<StudentGradeItem> items) {
     }
 }

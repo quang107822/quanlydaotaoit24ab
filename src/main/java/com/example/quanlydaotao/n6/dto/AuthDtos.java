@@ -15,6 +15,11 @@ public final class AuthDtos {
             Role role) {
     }
 
+    public record ChangePasswordRequest(
+            String oldPassword,
+            String newPassword) {
+    }
+
     public record UserProfileResponse(
             UUID id,
             String email,

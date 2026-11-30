@@ -58,6 +58,18 @@ public class EcourseSection {
     @Column(nullable = false)
     private Integer status = 1;
 
+    @Column(name = "attendance_weight")
+    private Integer attendanceWeight = 10;
+
+    @Column(name = "regular_weight")
+    private Integer regularWeight = 20;
+
+    @Column(name = "midterm_weight")
+    private Integer midtermWeight = 20;
+
+    @Column(name = "exam_weight")
+    private Integer examWeight = 50;
+
     @Version
     @Column(name = "row_version", nullable = false)
     private Long rowVersion = 0L;
@@ -81,6 +93,18 @@ public class EcourseSection {
         }
         if (status == null) {
             status = 1;
+        }
+        if (attendanceWeight == null) {
+            attendanceWeight = 10;
+        }
+        if (regularWeight == null) {
+            regularWeight = 20;
+        }
+        if (midtermWeight == null) {
+            midtermWeight = 20;
+        }
+        if (examWeight == null) {
+            examWeight = 50;
         }
     }
 

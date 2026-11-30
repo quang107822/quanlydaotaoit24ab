@@ -22,6 +22,7 @@ public class AppUserPrincipal implements UserDetails {
     private final String fullName;
     private final Role role;
     private final boolean enabled;
+    private final boolean mustChangePassword;
     private final UUID studentId;
     private final UUID employeeId;
 
@@ -32,6 +33,7 @@ public class AppUserPrincipal implements UserDetails {
         this.fullName = user.getFullName();
         this.role = user.getRole();
         this.enabled = user.isEnabled();
+        this.mustChangePassword = user.isMustChangePassword();
         this.studentId = user.getStudentId();
         this.employeeId = user.getEmployeeId();
     }
@@ -58,6 +60,10 @@ public class AppUserPrincipal implements UserDetails {
 
     public UUID getEmployeeId() {
         return employeeId;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
     }
 
     @Override
