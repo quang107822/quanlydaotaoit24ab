@@ -260,8 +260,7 @@ public class EcourseSectionService {
         SectionSchedule s = scheduleRepository.findById(scheduleId)
                 .filter(item -> item.getDeletedAt() == null && sectionId.equals(item.getCourseSectionId()))
                 .orElseThrow(() -> notFound("Không tìm thấy lịch học."));
-        s.setDeletedAt(LocalDateTime.now());
-        scheduleRepository.save(s);
+        scheduleRepository.deleteById(s.getId());
         return toResponse(section);
     }
 
