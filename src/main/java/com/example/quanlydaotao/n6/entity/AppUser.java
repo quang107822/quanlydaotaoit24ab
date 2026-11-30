@@ -56,6 +56,9 @@ public class AppUser {
     /** Liên kết tới bảng employees (nếu role = LECTURER). */
     @Column(name = "employee_id")
     private UUID employeeId;
+        /** Bắt đổi mật khẩu ở lần đăng nhập đầu (tài khoản do admin cấp). */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

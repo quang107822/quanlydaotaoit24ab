@@ -25,6 +25,10 @@ public class EmployeeLookup {
     @Nationalized
     private String fullName;
 
+    @Column(name = "email")
+    private String email;
+
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
 }

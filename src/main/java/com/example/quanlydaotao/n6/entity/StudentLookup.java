@@ -24,4 +24,7 @@ public class StudentLookup {
     @Nationalized
     private String fullName;
 
+    @Column(name = "email")
+    private String email;
+
 }
