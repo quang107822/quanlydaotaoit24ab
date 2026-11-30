@@ -1150,7 +1150,7 @@ function renderTable(pageSections, offset) {
             <td><div class="course-name">${escapeHtml(section.courseName)}</div>
                 <small class="text-body-secondary">${escapeHtml(section.courseCode)} · ${escapeHtml(semesterName(section.semesterId))}</small></td>
             <td class="text-center"><span class="credit-pill">${section.credits}</span></td>
-            <td>${renderSchedules(section.schedules)}</td>
+            <td>${renderSchedules(section)}</td>
             <td><div class="capacity-label"><span>${section.currentEnrolled} / ${section.maxCapacity}</span><span>${barDescription}</span></div>
                 <div class="progress capacity-progress" role="progressbar" aria-label="Tỷ lệ ghi danh ${escapeHtml(section.code)}"
                     aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100">
@@ -1167,6 +1167,9 @@ function renderTable(pageSections, offset) {
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false"
                         title="Thao tác khác" aria-label="Thao tác khác"><i class="bi bi-three-dots"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        <li><button class="dropdown-item" type="button" data-action="schedule" data-id="${escapeHtml(section.id)}"
+                            ${cancelled ? 'disabled' : ''}><i class="bi bi-calendar-plus me-2"></i>Xếp lịch học</button></li>
+                        <li><hr class="dropdown-divider"></li>
                         <li><button class="dropdown-item" type="button" data-action="status" data-id="${escapeHtml(section.id)}" data-status="1"
                             ${section.status === 1 || cancelled ? 'disabled' : ''}><i class="bi bi-unlock me-2"></i>Mở lớp</button></li>
                         <li><button class="dropdown-item" type="button" data-action="status" data-id="${escapeHtml(section.id)}" data-status="3"
@@ -1181,9 +1184,13 @@ function renderTable(pageSections, offset) {
     }).join('');
 }
 
-function renderSchedules(schedules) {
+function renderSchedules(section) {
+    const schedules = section?.schedules;
     if (!Array.isArray(schedules) || schedules.length === 0) {
-        return '<span class="text-body-secondary">Chưa có lịch</span>';
+        const lecturer = [section?.lecturerName, section?.lecturerCode].filter(Boolean).join(' · ');
+        return `<div class="schedule-item"><span class="text-body-secondary">Chưa có lịch</span>${
+            lecturer ? `<small>GV: ${escapeHtml(lecturer)}</small>` : ''
+        }</div>`;
     }
     const visible = schedules.slice(0, 2).map((schedule) => {
         const day = schedule.dayOfWeek == null
@@ -1233,7 +1240,185 @@ async function handleSectionAction(event) {
     if (!section) return;
     if (button.dataset.action === 'view') await showRegistrations(section);
     if (button.dataset.action === 'edit') openSectionForm(section);
+    if (button.dataset.action === 'schedule') await openScheduleModal(section);
     if (button.dataset.action === 'status') await changeStatus(section, Number(button.dataset.status));
+}
+
+let scheduleModal = null;
+let scheduleTargetSection = null;
+let cachedRooms = null;
+
+function ensureScheduleModal() {
+    if (scheduleModal) return scheduleModal;
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = `<div class="modal fade" id="sectionScheduleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title mb-0" id="schedModalTitle">Xếp lịch học</h5>
+                        <div class="text-body-secondary small" id="schedModalSub"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <h6 class="fw-semibold mb-2">Lịch học hiện tại</h6>
+                    <div id="schedModalList" class="mb-4"><div class="text-body-secondary small">Đang tải...</div></div>
+                    <h6 class="fw-semibold mb-2">Thêm lịch học mới</h6>
+                    <form id="schedModalForm" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="schedDayOfWeek">Thứ</label>
+                            <select id="schedDayOfWeek" class="form-select" required>
+                                <option value="2">Thứ 2</option>
+                                <option value="3">Thứ 3</option>
+                                <option value="4">Thứ 4</option>
+                                <option value="5">Thứ 5</option>
+                                <option value="6">Thứ 6</option>
+                                <option value="7">Thứ 7</option>
+                                <option value="8">Chủ nhật</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="schedStartPeriod">Tiết bắt đầu</label>
+                            <input id="schedStartPeriod" type="number" class="form-control" min="1" max="15" value="1" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="schedEndPeriod">Tiết kết thúc</label>
+                            <input id="schedEndPeriod" type="number" class="form-control" min="1" max="15" value="3" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="schedRoomId">Phòng học</label>
+                            <select id="schedRoomId" class="form-select"><option value="">— Chưa chọn phòng —</option></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="schedStartDate">Ngày bắt đầu</label>
+                            <input id="schedStartDate" type="date" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="schedEndDate">Ngày kết thúc</label>
+                            <input id="schedEndDate" type="date" class="form-control" />
+                        </div>
+                        <div class="col-12 d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                            <button type="submit" class="btn btn-primary" id="schedSaveBtn">Lưu</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    document.body.appendChild(wrapper.firstElementChild);
+    scheduleModal = new bootstrap.Modal(document.getElementById('sectionScheduleModal'));
+
+    document.getElementById('schedModalForm').addEventListener('submit', (e) => {
+        saveSectionSchedule(e).catch(showApiFailure);
+    });
+    document.getElementById('schedModalList').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('button[data-del-schedule]');
+        if (delBtn) deleteSectionSchedule(delBtn.dataset.delSchedule).catch(showApiFailure);
+    });
+    return scheduleModal;
+}
+
+function dayLabel(d) {
+    if (d === 8) return 'Chủ nhật';
+    if (d >= 2 && d <= 7) return `Thứ ${d}`;
+    return d == null ? '—' : `Thứ ${d}`;
+}
+
+async function openScheduleModal(section) {
+    scheduleTargetSection = section;
+    ensureScheduleModal();
+    document.getElementById('schedModalTitle').textContent = `Xếp lịch học · ${section.code}`;
+    document.getElementById('schedModalSub').textContent = section.courseName || '';
+    document.getElementById('schedModalForm').reset();
+    document.getElementById('schedStartPeriod').value = 1;
+    document.getElementById('schedEndPeriod').value = 3;
+    scheduleModal.show();
+
+    if (!cachedRooms) {
+        cachedRooms = await apiRequest(`${API_ENDPOINTS.ECOURSE_SECTIONS}/rooms`);
+    }
+    const roomSel = document.getElementById('schedRoomId');
+    roomSel.innerHTML = '<option value="">— Chưa chọn phòng —</option>' +
+        cachedRooms.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.code || '')}${r.name ? ` · ${escapeHtml(r.name)}` : ''}</option>`).join('');
+
+    await loadModalSchedules(section.id);
+}
+
+async function loadModalSchedules(sectionId) {
+    const listEl = document.getElementById('schedModalList');
+    listEl.innerHTML = '<div class="text-body-secondary small">Đang tải...</div>';
+    const items = await apiRequest(`${API_ENDPOINTS.ECOURSE_SECTIONS}/${encodeURIComponent(sectionId)}/schedules`);
+    if (!items.length) {
+        listEl.innerHTML = '<div class="text-body-secondary small">Lớp chưa có lịch học nào.</div>';
+        return;
+    }
+    listEl.innerHTML = `<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">
+        <thead class="table-light"><tr><th>Thứ</th><th>Tiết</th><th>Phòng</th><th>Thời gian</th><th class="text-end">Xóa</th></tr></thead>
+        <tbody>${items.map((s) => `<tr>
+            <td>${escapeHtml(dayLabel(s.dayOfWeek))}</td>
+            <td>Tiết ${escapeHtml(s.startPeriod)} - ${escapeHtml(s.endPeriod)}</td>
+            <td>${s.roomCode || s.roomName ? escapeHtml([s.roomName, s.roomCode].filter(Boolean).join(' · ')) : '<span class="text-body-secondary">Chưa phân phòng</span>'}</td>
+            <td class="small">${s.startDate || s.endDate ? `${s.startDate ? formatLocalDate(s.startDate) : '—'} – ${s.endDate ? formatLocalDate(s.endDate) : '—'}` : '—'}</td>
+            <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm" data-del-schedule="${escapeHtml(s.id)}">Xóa</button></td>
+        </tr>`).join('')}</tbody></table></div>`;
+}
+
+async function saveSectionSchedule(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity() || !scheduleTargetSection) return;
+    const startPeriod = Number(document.getElementById('schedStartPeriod').value);
+    const endPeriod = Number(document.getElementById('schedEndPeriod').value);
+    const startDate = document.getElementById('schedStartDate').value || null;
+    const endDate = document.getElementById('schedEndDate').value || null;
+    if (startPeriod > endPeriod) {
+        notify('Tiết bắt đầu phải nhỏ hơn hoặc bằng tiết kết thúc.', 'warning');
+        return;
+    }
+    if (startDate && endDate && endDate < startDate) {
+        notify('Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.', 'warning');
+        return;
+    }
+    const btn = document.getElementById('schedSaveBtn');
+    btn.disabled = true;
+    try {
+        const updated = await apiRequest(
+            `${API_ENDPOINTS.ECOURSE_SECTIONS}/${encodeURIComponent(scheduleTargetSection.id)}/schedules`,
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    dayOfWeek: Number(document.getElementById('schedDayOfWeek').value),
+                    startPeriod,
+                    endPeriod,
+                    roomId: document.getElementById('schedRoomId').value || null,
+                    startDate,
+                    endDate
+                })
+            }
+        );
+        const idx = sections.findIndex((s) => s.id === updated.id);
+        if (idx >= 0) sections[idx] = updated;
+        render();
+        await loadModalSchedules(scheduleTargetSection.id);
+        notify(`Đã thêm lịch học cho lớp ${scheduleTargetSection.code}.`);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function deleteSectionSchedule(scheduleId) {
+    if (!scheduleTargetSection || !confirm('Bạn có chắc muốn xóa lịch học này?')) return;
+    const updated = await apiRequest(
+        `${API_ENDPOINTS.ECOURSE_SECTIONS}/${encodeURIComponent(scheduleTargetSection.id)}/schedules/${encodeURIComponent(scheduleId)}`,
+        { method: 'DELETE' }
+    );
+    const idx = sections.findIndex((s) => s.id === updated.id);
+    if (idx >= 0) sections[idx] = updated;
+    render();
+    await loadModalSchedules(scheduleTargetSection.id);
+    notify('Đã xóa lịch học.');
 }
 
 function openSectionForm(section = null) {

@@ -34,4 +34,21 @@ public interface SectionScheduleRepository extends JpaRepository<SectionSchedule
             """, nativeQuery = true)
     List<SectionScheduleSummary> findSummariesByCourseSectionIdIn(
             @Param("sectionIds") Collection<UUID> sectionIds);
+
+    List<SectionSchedule> findByCourseSectionIdAndDeletedAtIsNullOrderByDayOfWeekAscStartPeriodAsc(
+            UUID courseSectionId);
+
+    @Query("""
+            select count(s) > 0 from SectionSchedule s
+            where s.courseSectionId = :courseSectionId
+              and s.deletedAt is null
+              and s.dayOfWeek = :dayOfWeek
+              and s.startPeriod <= :endPeriod
+              and s.endPeriod >= :startPeriod
+            """)
+    boolean existsOverlappingPeriod(
+            @Param("courseSectionId") UUID courseSectionId,
+            @Param("dayOfWeek") Integer dayOfWeek,
+            @Param("startPeriod") Integer startPeriod,
+            @Param("endPeriod") Integer endPeriod);
 }

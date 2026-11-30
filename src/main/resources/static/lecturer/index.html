@@ -9,8 +9,10 @@
     <link rel="stylesheet" href="/adminlte/css/adminlte.css" />
     <link rel="stylesheet" href="/assets/css/student.css" />
     <style>
+        .tt-table { table-layout: fixed; width: 100%; }
         .tt-table th, .tt-table td { border: 1px solid var(--bs-border-color, #dee2e6); padding: .5rem; text-align: center; vertical-align: middle; }
-        .tt-table th.pcol, .tt-table td.pcol { width: 76px; background: var(--bs-tertiary-bg, #f8f9fa); font-weight: 600; white-space: nowrap; }
+        .tt-table th.pcol, .tt-table td.pcol { width: 70px; background: var(--bs-tertiary-bg, #f8f9fa); font-weight: 600; white-space: nowrap; }
+        .tt-table th:not(.pcol), .tt-table td:not(.pcol) { width: calc((100% - 70px) / 7); }
         .tt-table td.tt-filled { background: #fef3c7 !important; border-left: 4px solid #f59e0b !important; color: #1f2937; vertical-align: middle; padding: 6px 4px; }
         .tt-slot { padding: 4px 8px; max-width: 92%; margin: 0 auto; font-size: .85rem; line-height: 1.35; color: #1f2937; text-align: center; word-break: break-word; overflow-wrap: anywhere; position: relative; z-index: 1; }
         .tt-slot + .tt-slot { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(245, 158, 11, .45); }

@@ -1,5 +1,6 @@
 package com.example.quanlydaotao.n6.controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +26,9 @@ import com.example.quanlydaotao.n6.dto.RegistrationDtos.LecturerAssignmentReques
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.PageResult;
 import com.example.quanlydaotao.n6.dto.RegistrationDtos.SectionStatusRequest;
 import com.example.quanlydaotao.n6.service.EcourseSectionService;
+import com.example.quanlydaotao.n6.service.EcourseSectionService.RoomOption;
+import com.example.quanlydaotao.n6.service.EcourseSectionService.ScheduleCreateRequest;
+import com.example.quanlydaotao.n6.service.EcourseSectionService.ScheduleDetailItem;
 
 @RestController
 @RequestMapping("/api/v1/ecourse-sections")
@@ -77,5 +82,29 @@ public class EcourseSectionController {
             @PathVariable UUID id,
             @Valid @RequestBody LecturerAssignmentRequest request) {
         return service.assignLecturer(id, request.lecturerId());
+    }
+
+    @GetMapping("/rooms")
+    public List<RoomOption> listRooms() {
+        return service.listRooms();
+    }
+
+    @GetMapping("/{id}/schedules")
+    public List<ScheduleDetailItem> listSchedules(@PathVariable UUID id) {
+        return service.listSectionSchedules(id);
+    }
+
+    @PostMapping("/{id}/schedules")
+    public EcourseSectionResponse addSchedule(
+            @PathVariable UUID id,
+            @RequestBody ScheduleCreateRequest request) {
+        return service.addSchedule(id, request);
+    }
+
+    @DeleteMapping("/{id}/schedules/{scheduleId}")
+    public EcourseSectionResponse deleteSchedule(
+            @PathVariable UUID id,
+            @PathVariable UUID scheduleId) {
+        return service.deleteSchedule(id, scheduleId);
     }
 }

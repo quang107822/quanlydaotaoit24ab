@@ -630,14 +630,14 @@
                 return;
             }
 
-            const fmtVal = v => (v !== null && v !== undefined) ? esc(v) : '<span class="text-body-secondary">-</span>';
+            const fmtScore = (v, w) => {
+                const s = (v !== null && v !== undefined) ? Number(v).toFixed(1) : '<span class="text-body-secondary">-</span>';
+                return s + ' <span class="text-body-secondary small">(' + esc(w) + '%)</span>';
+            };
             listEl.innerHTML = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr>' +
                 '<th>Mã lớp</th><th>Môn học</th><th>Tín chỉ</th><th>Học kỳ</th>' +
-                '<th>CC <span class="text-body-secondary fw-normal small">(10%)</span></th>' +
-                '<th>KTTX <span class="text-body-secondary fw-normal small">(20%)</span></th>' +
-                '<th>GHP <span class="text-body-secondary fw-normal small">(20%)</span></th>' +
-                '<th>Thi <span class="text-body-secondary fw-normal small">(50%)</span></th>' +
-                '<th>Tổng kết</th><th>Điểm chữ</th><th>GPA</th><th>Đạt/Không đạt</th>' +
+                '<th>CC</th><th>KTTX</th><th>GHP</th><th>Thi</th>' +
+                '<th>Tổng kết</th><th>Điểm chữ</th><th>GPA</th><th>Đạt/Không đạt</th><th>Trạng thái</th>' +
                 '</tr></thead><tbody>' +
                 rows.map(i => {
                     const anyScore = [i.attendance, i.regular, i.midterm, i.exam, i.score].some(v => v !== null && v !== undefined);
@@ -645,8 +645,11 @@
                         '<td><div class="fw-semibold">' + esc(i.courseName) + '</div><div class="text-body-secondary small">' + esc(i.courseCode) + '</div></td>' +
                         '<td>' + esc(i.credits) + '</td>' +
                         '<td>' + esc(i.semesterName || '') + '</td>';
+                    const lockHtml = i.isLocked
+                        ? '<span class="badge text-bg-warning">Đã khóa</span>'
+                        : '<span class="badge text-bg-success">Chưa khóa</span>';
                     if (!anyScore) {
-                        return '<tr>' + baseCols + '<td colspan="8" class="text-center text-body-secondary">Chưa có điểm</td></tr>';
+                        return '<tr>' + baseCols + '<td colspan="8" class="text-center text-body-secondary">Chưa có điểm</td><td>' + lockHtml + '</td></tr>';
                     }
                     const letterHtml = i.letterGrade
                         ? '<span class="badge ' + letterBadgeClass(i.letterGrade, i.passed) + '">' + esc(i.letterGrade) + '</span>'
@@ -655,14 +658,15 @@
                     if (i.passed === true) passHtml = '<span class="badge text-bg-success">Đạt</span>';
                     else if (i.passed === false) passHtml = '<span class="badge text-bg-danger">Không đạt</span>';
                     return '<tr>' + baseCols +
-                        '<td>' + fmtVal(i.attendance) + '</td>' +
-                        '<td>' + fmtVal(i.regular) + '</td>' +
-                        '<td>' + fmtVal(i.midterm) + '</td>' +
-                        '<td>' + fmtVal(i.exam) + '</td>' +
-                        '<td class="fw-bold text-primary">' + (i.score != null ? Number(i.score).toFixed(2) : '<span class="text-body-secondary">-</span>') + '</td>' +
+                        '<td>' + fmtScore(i.attendance, i.attendanceWeight ?? 10) + '</td>' +
+                        '<td>' + fmtScore(i.regular, i.regularWeight ?? 20) + '</td>' +
+                        '<td>' + fmtScore(i.midterm, i.midtermWeight ?? 20) + '</td>' +
+                        '<td>' + fmtScore(i.exam, i.examWeight ?? 50) + '</td>' +
+                        '<td class="fw-bold text-primary">' + (i.score != null ? Number(i.score).toFixed(1) : '<span class="text-body-secondary">-</span>') + '</td>' +
                         '<td>' + letterHtml + '</td>' +
-                        '<td>' + fmtVal(i.gpaValue) + '</td>' +
+                        '<td>' + (i.gpaValue != null ? esc(i.gpaValue) : '<span class="text-body-secondary">-</span>') + '</td>' +
                         '<td>' + passHtml + '</td>' +
+                        '<td>' + lockHtml + '</td>' +
                         '</tr>';
                 }).join('') + '</tbody></table></div>';
         } catch (e) {

@@ -162,9 +162,18 @@ public class LecturerPortalService {
         String lecturerName = emp != null && emp.getFullName() != null ? emp.getFullName() : "";
         String exportDate = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 
+        Map<UUID, String> emailsByStudentId = new HashMap<>();
+        Set<UUID> studentIds = data.students().stream().map(StudentItem::id).collect(Collectors.toSet());
+        if (!studentIds.isEmpty()) {
+            em.createQuery("select st from StudentLookup st where st.id in :ids", StudentLookup.class)
+                    .setParameter("ids", studentIds)
+                    .getResultList()
+                    .forEach(st -> emailsByStudentId.put(st.getId(), st.getEmail() == null ? "" : st.getEmail()));
+        }
+
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             XSSFSheet sheet = workbook.createSheet("Sinh viên");
-            final int lastCol = 2;
+            final int lastCol = 4;
 
             Font titleFont = workbook.createFont();
             titleFont.setFontName("Calibri");
@@ -178,6 +187,11 @@ public class LecturerPortalService {
             Font baseFont = workbook.createFont();
             baseFont.setFontName("Calibri");
             baseFont.setFontHeightInPoints((short) 11);
+
+            Font boldFont = workbook.createFont();
+            boldFont.setFontName("Calibri");
+            boldFont.setFontHeightInPoints((short) 11);
+            boldFont.setBold(true);
 
             CellStyle metaStyle = workbook.createCellStyle();
             metaStyle.setFont(baseFont);
@@ -197,20 +211,14 @@ public class LecturerPortalService {
             headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
             applyThinBorders(headerStyle);
 
-            CellStyle dataCenterStyle = workbook.createCellStyle();
-            dataCenterStyle.setFont(baseFont);
-            dataCenterStyle.setAlignment(HorizontalAlignment.CENTER);
-            dataCenterStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-            applyThinBorders(dataCenterStyle);
-
-            CellStyle dataLeftStyle = workbook.createCellStyle();
-            dataLeftStyle.setFont(baseFont);
-            dataLeftStyle.setAlignment(HorizontalAlignment.LEFT);
-            dataLeftStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-            applyThinBorders(dataLeftStyle);
+            XSSFColor zebraColor = new XSSFColor(new byte[]{(byte) 0xF8, (byte) 0xFA, (byte) 0xFC}, null);
+            CellStyle dataCenterStyle = createDataStyle(workbook, baseFont, HorizontalAlignment.CENTER, null);
+            CellStyle dataLeftStyle = createDataStyle(workbook, baseFont, HorizontalAlignment.LEFT, null);
+            CellStyle zebraCenterStyle = createDataStyle(workbook, baseFont, HorizontalAlignment.CENTER, zebraColor);
+            CellStyle zebraLeftStyle = createDataStyle(workbook, baseFont, HorizontalAlignment.LEFT, zebraColor);
 
             Row r0 = sheet.createRow(0);
-            r0.setHeightInPoints(26);
+            r0.setHeightInPoints(28);
             Cell c0 = r0.createCell(0);
             c0.setCellValue("DANH SÁCH SINH VIÊN LỚP HỌC PHẦN");
             c0.setCellStyle(titleStyle);
@@ -222,8 +230,8 @@ public class LecturerPortalService {
             createMetaRow(sheet, 3, lastCol, "Ngày xuất: " + exportDate, metaStyle);
 
             Row header = sheet.createRow(5);
-            header.setHeightInPoints(22);
-            String[] headers = {"STT", "Mã sinh viên", "Họ và tên"};
+            header.setHeightInPoints(25);
+            String[] headers = {"STT", "Mã sinh viên", "Họ và tên", "Email", "Ghi chú / Điểm danh"};
             for (int col = 0; col < headers.length; col++) {
                 Cell hc = header.createCell(col);
                 hc.setCellValue(headers[col]);
@@ -233,23 +241,72 @@ public class LecturerPortalService {
             int rowIndex = 6;
             int stt = 1;
             for (StudentItem st : data.students()) {
+                boolean zebra = (stt % 2 == 0);
+                CellStyle cStyle = zebra ? zebraCenterStyle : dataCenterStyle;
+                CellStyle lStyle = zebra ? zebraLeftStyle : dataLeftStyle;
+
                 Row row = sheet.createRow(rowIndex++);
+                row.setHeightInPoints(23);
+
                 Cell cStt = row.createCell(0);
                 cStt.setCellValue(stt++);
-                cStt.setCellStyle(dataCenterStyle);
+                cStt.setCellStyle(cStyle);
 
                 Cell cCode = row.createCell(1);
                 cCode.setCellValue(st.code() == null ? "" : st.code());
-                cCode.setCellStyle(dataCenterStyle);
+                cCode.setCellStyle(cStyle);
 
                 Cell cName = row.createCell(2);
                 cName.setCellValue(st.fullName() == null ? "" : st.fullName());
-                cName.setCellStyle(dataLeftStyle);
+                cName.setCellStyle(lStyle);
+
+                Cell cEmail = row.createCell(3);
+                cEmail.setCellValue(emailsByStudentId.getOrDefault(st.id(), ""));
+                cEmail.setCellStyle(lStyle);
+
+                Cell cNote = row.createCell(4);
+                cNote.setCellValue("");
+                cNote.setCellStyle(lStyle);
             }
+
+            rowIndex++;
+            CellStyle totalStyle = workbook.createCellStyle();
+            totalStyle.setFont(boldFont);
+            totalStyle.setAlignment(HorizontalAlignment.LEFT);
+            Row totalRow = sheet.createRow(rowIndex++);
+            totalRow.setHeightInPoints(22);
+            Cell totalCell = totalRow.createCell(0);
+            totalCell.setCellValue("Tổng số sinh viên: " + data.students().size());
+            totalCell.setCellStyle(totalStyle);
+            sheet.addMergedRegion(new CellRangeAddress(totalRow.getRowNum(), totalRow.getRowNum(), 0, lastCol));
+
+            rowIndex++;
+            CellStyle sigHeaderStyle = workbook.createCellStyle();
+            sigHeaderStyle.setFont(boldFont);
+            sigHeaderStyle.setAlignment(HorizontalAlignment.CENTER);
+            Row sigRow = sheet.createRow(rowIndex++);
+            sigRow.setHeightInPoints(20);
+            Cell sigCell = sigRow.createCell(3);
+            sigCell.setCellValue("Giảng viên phụ trách");
+            sigCell.setCellStyle(sigHeaderStyle);
+            sheet.addMergedRegion(new CellRangeAddress(sigRow.getRowNum(), sigRow.getRowNum(), 3, lastCol));
+
+            rowIndex += 2;
+            CellStyle sigNameStyle = workbook.createCellStyle();
+            sigNameStyle.setFont(baseFont);
+            sigNameStyle.setAlignment(HorizontalAlignment.CENTER);
+            Row sigNameRow = sheet.createRow(rowIndex);
+            sigNameRow.setHeightInPoints(20);
+            Cell sigNameCell = sigNameRow.createCell(3);
+            sigNameCell.setCellValue(lecturerName);
+            sigNameCell.setCellStyle(sigNameStyle);
+            sheet.addMergedRegion(new CellRangeAddress(sigNameRow.getRowNum(), sigNameRow.getRowNum(), 3, lastCol));
 
             sheet.setColumnWidth(0, 6 * 256);
             sheet.setColumnWidth(1, 16 * 256);
             sheet.setColumnWidth(2, 32 * 256);
+            sheet.setColumnWidth(3, 28 * 256);
+            sheet.setColumnWidth(4, 24 * 256);
             sheet.createFreezePane(0, 6);
 
             sheet.setFitToPage(true);
@@ -266,8 +323,23 @@ public class LecturerPortalService {
         }
     }
 
+    private static XSSFCellStyle createDataStyle(
+            XSSFWorkbook workbook, Font font, HorizontalAlignment align, XSSFColor fill) {
+        XSSFCellStyle style = workbook.createCellStyle();
+        style.setFont(font);
+        style.setAlignment(align);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        if (fill != null) {
+            style.setFillForegroundColor(fill);
+            style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        }
+        applyThinBorders(style);
+        return style;
+    }
+
     private static void createMetaRow(XSSFSheet sheet, int rowIdx, int lastCol, String text, CellStyle style) {
         Row row = sheet.createRow(rowIdx);
+        row.setHeightInPoints(20);
         Cell cell = row.createCell(0);
         cell.setCellValue(text);
         cell.setCellStyle(style);

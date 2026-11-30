@@ -1,11 +1,17 @@
 package com.example.quanlydaotao.n6.service;
 
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +29,8 @@ import com.example.quanlydaotao.n6.entity.CourseLookup;
 import com.example.quanlydaotao.n6.entity.CourseRegistration;
 import com.example.quanlydaotao.n6.entity.EcourseSection;
 import com.example.quanlydaotao.n6.entity.EmployeeLookup;
+import com.example.quanlydaotao.n6.entity.RoomLookup;
+import com.example.quanlydaotao.n6.entity.SectionSchedule;
 import com.example.quanlydaotao.n6.repository.EmployeeLookupRepository;
 import com.example.quanlydaotao.n6.repository.CourseLookupRepository;
 import com.example.quanlydaotao.n6.repository.CourseRegistrationRepository;
@@ -33,6 +41,9 @@ import com.example.quanlydaotao.n6.repository.SectionScheduleSummary;
 
 @Service
 public class EcourseSectionService {
+
+    @PersistenceContext
+    private EntityManager em;
 
     private final EcourseSectionRepository sectionRepository;
     private final CourseLookupRepository courseRepository;
@@ -137,6 +148,121 @@ public class EcourseSectionService {
                 .orElseThrow(() -> notFound("Không tìm thấy giảng viên hoặc giảng viên đã ngừng hoạt động."));
         section.setLecturerId(lecturerId);
         return toResponse(sectionRepository.save(section));
+    }
+
+    public record RoomOption(UUID id, String code, String name) {
+    }
+
+    public record ScheduleCreateRequest(
+            Integer dayOfWeek,
+            Integer startPeriod,
+            Integer endPeriod,
+            UUID roomId,
+            LocalDate startDate,
+            LocalDate endDate) {
+    }
+
+    public record ScheduleDetailItem(
+            UUID id,
+            Integer dayOfWeek,
+            Integer startPeriod,
+            Integer endPeriod,
+            UUID roomId,
+            String roomCode,
+            String roomName,
+            LocalDate startDate,
+            LocalDate endDate) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<RoomOption> listRooms() {
+        return em.createQuery("select r from RoomLookup r where r.deletedAt is null order by r.roomCode",
+                        RoomLookup.class)
+                .getResultList()
+                .stream()
+                .map(r -> new RoomOption(r.getId(), r.getRoomCode(), r.getRoomName()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ScheduleDetailItem> listSectionSchedules(UUID sectionId) {
+        findActive(sectionId);
+        List<SectionSchedule> list = scheduleRepository
+                .findByCourseSectionIdAndDeletedAtIsNullOrderByDayOfWeekAscStartPeriodAsc(sectionId);
+        Set<UUID> roomIds = list.stream().map(SectionSchedule::getRoomId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<UUID, RoomLookup> rooms = new HashMap<>();
+        if (!roomIds.isEmpty()) {
+            em.createQuery("select r from RoomLookup r where r.id in :ids", RoomLookup.class)
+                    .setParameter("ids", roomIds)
+                    .getResultList()
+                    .forEach(r -> rooms.put(r.getId(), r));
+        }
+        return list.stream().map(s -> {
+            RoomLookup r = s.getRoomId() == null ? null : rooms.get(s.getRoomId());
+            return new ScheduleDetailItem(
+                    s.getId(),
+                    s.getDayOfWeek(),
+                    s.getStartPeriod(),
+                    s.getEndPeriod(),
+                    s.getRoomId(),
+                    r != null ? r.getRoomCode() : null,
+                    r != null ? r.getRoomName() : null,
+                    s.getStartDate() != null ? s.getStartDate().toLocalDate() : null,
+                    s.getEndDate() != null ? s.getEndDate().toLocalDate() : null);
+        }).toList();
+    }
+
+    @Transactional
+    public EcourseSectionResponse addSchedule(UUID sectionId, ScheduleCreateRequest req) {
+        if (req == null || req.dayOfWeek() == null || req.dayOfWeek() < 2 || req.dayOfWeek() > 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Thứ phải nằm trong khoảng từ 2 (Thứ 2) đến 8 (Chủ nhật).");
+        }
+        if (req.startPeriod() == null || req.endPeriod() == null
+                || req.startPeriod() < 1 || req.startPeriod() > req.endPeriod() || req.endPeriod() > 15) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Tiết học không hợp lệ (1 <= tiết bắt đầu <= tiết kết thúc <= 15).");
+        }
+        if (req.startDate() != null && req.endDate() != null && req.endDate().isBefore(req.startDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
+        }
+        EcourseSection section = sectionRepository.findActiveByIdForUpdate(sectionId)
+                .orElseThrow(() -> notFound("Không tìm thấy lớp học phần."));
+        if (req.roomId() != null) {
+            RoomLookup room = em.find(RoomLookup.class, req.roomId());
+            if (room == null || room.getDeletedAt() != null) {
+                throw notFound("Không tìm thấy phòng học.");
+            }
+        }
+        if (scheduleRepository.existsOverlappingPeriod(
+                sectionId, req.dayOfWeek(), req.startPeriod(), req.endPeriod())) {
+            throw conflict("Lớp đã có lịch trùng tiết vào thứ này.");
+        }
+
+        SectionSchedule s = new SectionSchedule();
+        s.setCourseSectionId(sectionId);
+        s.setEmployeeId(section.getLecturerId());
+        s.setRoomId(req.roomId());
+        s.setDayOfWeek(req.dayOfWeek());
+        s.setStartPeriod(req.startPeriod());
+        s.setEndPeriod(req.endPeriod());
+        s.setStartDate(req.startDate() != null ? req.startDate().atStartOfDay() : null);
+        s.setEndDate(req.endDate() != null ? req.endDate().atStartOfDay() : null);
+        scheduleRepository.save(s);
+        return toResponse(section);
+    }
+
+    @Transactional
+    public EcourseSectionResponse deleteSchedule(UUID sectionId, UUID scheduleId) {
+        EcourseSection section = findActive(sectionId);
+        SectionSchedule s = scheduleRepository.findById(scheduleId)
+                .filter(item -> item.getDeletedAt() == null && sectionId.equals(item.getCourseSectionId()))
+                .orElseThrow(() -> notFound("Không tìm thấy lịch học."));
+        s.setDeletedAt(LocalDateTime.now());
+        scheduleRepository.save(s);
+        return toResponse(section);
     }
 
     private void validate(EcourseSectionRequest request) {
