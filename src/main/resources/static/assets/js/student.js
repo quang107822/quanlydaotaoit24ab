@@ -1219,7 +1219,8 @@ function statusBadge(status) {
     const details = {
         1: ['Đang mở', 'status-open'],
         2: ['Đã hủy', 'status-cancelled'],
-        3: ['Đã khóa', 'status-locked']
+        3: ['Đã khóa', 'status-locked'],
+        4: ['Đã đầy sĩ số', 'status-locked']
     };
     const [label, className] = details[status] || ['Không xác định', 'status-locked'];
     return `<span class="status-badge ${className}"><span></span>${label}</span>`;

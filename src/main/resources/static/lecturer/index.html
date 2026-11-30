@@ -239,4 +239,23 @@
     loadLecturerProfile();
 </script>
 </body>
+<script>
+// Nối mục "Lớp phụ trách" (menu trái và nút trong thẻ) sang trang danh sách lớp thật
+(function () {
+  var TARGET = '/lecturer/sections.html';
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('a, button');
+    if (!el) return;
+    var text = el.textContent.replace(/\s+/g, ' ').trim();
+    var card = el.closest('.card');
+    var inMenu = text === 'Lớp phụ trách';
+    var inCard = text === 'Mở chức năng' && card && card.textContent.indexOf('Lớp phụ trách') !== -1;
+    if (inMenu || inCard) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      location.href = TARGET;
+    }
+  }, true);
+})();
+</script>
 </html>

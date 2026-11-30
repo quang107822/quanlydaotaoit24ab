@@ -235,4 +235,23 @@
     loadStudentProfile();
 </script>
 </body>
+<script>
+// Nối mục "Đăng ký học phần" (menu trái và nút trong thẻ) sang trang lớp đã đăng ký
+(function () {
+  var TARGET = '/student/enrollments.html';
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('a, button');
+    if (!el) return;
+    var text = el.textContent.replace(/\s+/g, ' ').trim();
+    var card = el.closest('.card');
+    var inMenu = text === 'Đăng ký học phần';
+    var inCard = card && el.tagName === 'BUTTON' && card.textContent.indexOf('Đăng ký học phần') !== -1;
+    if (inMenu || inCard) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      location.href = TARGET;
+    }
+  }, true);
+})();
+</script>
 </html>
